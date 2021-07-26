@@ -32,7 +32,7 @@ import org.odk.collect.android.BuildConfig;
 public final class FormsContract {
 
     // Brand change ---
-    static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".provider.odk.forms";
+    static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".provider.ffem.forms";
     public static final String CONTENT_TYPE = "vnd.android.cursor.dir/vnd.ffem.form";
     public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/vnd.ffem.form";
 

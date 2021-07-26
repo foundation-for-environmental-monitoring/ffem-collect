@@ -23,7 +23,7 @@ import org.odk.collect.android.BuildConfig;
 public final class InstancesContract {
 
     // Brand change ---
-    public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".provider.odk.instances";
+    public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".provider.ffem.instances";
     public static final String CONTENT_TYPE = "vnd.android.cursor.dir/vnd.ffem.instance";
     public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/vnd.ffem.instance";
 

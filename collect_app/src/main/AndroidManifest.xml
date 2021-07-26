@@ -167,17 +167,24 @@ the specific language governing permissions and limitations under the License.
         <provider
             android:name=".external.FormsProvider"
             android:authorities="org.odk.collect.android.provider.odk.forms"
-            android:exported="true" />
+            android:exported="false" />
         <provider
             android:name=".external.InstanceProvider"
             android:authorities="org.odk.collect.android.provider.odk.instances"
-            android:exported="true" />
+            android:exported="false" />
 
         <activity-alias
             android:name=".activities.FormEntryActivity"
             android:targetActivity=".activities.FormEntryActivity"
-            tools:ignore="AppLinkUrlError"
-            android:exported="true">
+            tools:ignore="AppLinkUrlError">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="vnd.android.cursor.item/vnd.ffem.instance" />
+            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -272,7 +279,6 @@ the specific language governing permissions and limitations under the License.
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="vnd.android.cursor.item/vnd.ffem.form" />
-                <data android:mimeType="vnd.android.cursor.item/vnd.ffem.instance" />
             </intent-filter>
         </activity>
 
