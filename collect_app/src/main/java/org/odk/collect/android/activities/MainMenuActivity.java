@@ -33,8 +33,6 @@ import org.odk.collect.android.gdrive.GoogleDriveActivity;
 import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.network.NetworkStateProvider;
-import org.odk.collect.android.preferences.dialogs.AdminPasswordDialogFragment;
-import org.odk.collect.android.preferences.keys.GeneralKeys;
 import org.odk.collect.android.preferences.keys.MetaKeys;
 import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.projects.ProjectIconView;

@@ -1,7 +1,7 @@
 package org.odk.collect.android.preferences.keys
 
-import com.google.android.gms.maps.GoogleMap
-import com.mapbox.mapboxsdk.maps.Style
+//import com.google.android.gms.maps.GoogleMap
+//import com.mapbox.mapboxsdk.maps.Style
 import org.odk.collect.android.R
 import org.odk.collect.android.application.Collect
 import org.odk.collect.android.utilities.QuestionFontSizeUtils
@@ -77,6 +77,9 @@ object ProjectKeys {
     const val NAVIGATION_BUTTONS = "buttons"
     const val NAVIGATION_BOTH = "swipe_buttons"
     const val CONSTRAINT_BEHAVIOR_ON_SWIPE = "on_swipe"
+
+    // Brand change ----
+    private const val CONSTRAINT_BEHAVIOR_ON_FINALIZE = "on_finalize"
     private const val AUTOSEND_OFF = "off"
     private const val GUIDANCE_HINT_OFF = "no"
 
@@ -103,11 +106,14 @@ object ProjectKeys {
             hashMap[KEY_USERNAME] = ""
             hashMap[KEY_PASSWORD] = ""
             // form_management_preferences.xml
-            hashMap[KEY_AUTOSEND] = AUTOSEND_OFF
+            // Brand change ----
+            hashMap[KEY_AUTOSEND] = "wifi_and_cellular"
             hashMap[KEY_GUIDANCE_HINT] = GUIDANCE_HINT_OFF
             hashMap[KEY_DELETE_AFTER_SEND] = false
-            hashMap[KEY_COMPLETED_DEFAULT] = true
-            hashMap[KEY_CONSTRAINT_BEHAVIOR] = CONSTRAINT_BEHAVIOR_ON_SWIPE
+            // Brand change ----
+            hashMap[KEY_COMPLETED_DEFAULT] = false
+            // Brand change
+            hashMap[KEY_CONSTRAINT_BEHAVIOR] = CONSTRAINT_BEHAVIOR_ON_FINALIZE
             hashMap[KEY_HIGH_RESOLUTION] = true
             hashMap[KEY_IMAGE_SIZE] = "original_image_size"
             hashMap[KEY_INSTANCE_SYNC] = true
@@ -143,11 +149,13 @@ object ProjectKeys {
             hashMap[KEY_MAGENTA_THEME] = false
             hashMap[KEY_EXTERNAL_APP_RECORDING] = true
             // map_preferences.xml
-            hashMap[KEY_BASEMAP_SOURCE] = BASEMAP_SOURCE_GOOGLE
+            // Brand change ------
+            hashMap[KEY_BASEMAP_SOURCE] = BASEMAP_SOURCE_OSM
             hashMap[KEY_CARTO_MAP_STYLE] = "positron"
             hashMap[KEY_USGS_MAP_STYLE] = "topographic"
-            hashMap[KEY_GOOGLE_MAP_STYLE] = GoogleMap.MAP_TYPE_NORMAL.toString()
-            hashMap[KEY_MAPBOX_MAP_STYLE] = Style.MAPBOX_STREETS
+// Brand change ----
+//            hashMap[KEY_GOOGLE_MAP_STYLE] = GoogleMap.MAP_TYPE_NORMAL.toString()
+//            hashMap[KEY_MAPBOX_MAP_STYLE] = Style.MAPBOX_STREETS
             return hashMap
         }
 }

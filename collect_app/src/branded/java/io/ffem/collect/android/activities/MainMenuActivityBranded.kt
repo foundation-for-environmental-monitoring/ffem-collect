@@ -18,7 +18,7 @@ import org.odk.collect.android.configure.SettingsImporter
 import org.odk.collect.android.configure.qr.QRCodeDecoder
 import org.odk.collect.android.gdrive.GoogleDriveActivity
 import org.odk.collect.android.injection.DaggerUtils
-import org.odk.collect.android.preferences.keys.GeneralKeys
+import org.odk.collect.android.preferences.keys.ProjectKeys
 import org.odk.collect.android.utilities.MultiClickGuard
 import org.odk.collect.android.utilities.PlayServicesChecker
 import java.util.*
@@ -113,9 +113,9 @@ open class MainMenuActivityBranded : AppUpdateActivity() {
 
     fun getBlankForm() {
         if (MultiClickGuard.allowClick(javaClass.name)) {
-            val protocol = settingsProvider.getGeneralSettings().getString(GeneralKeys.KEY_PROTOCOL)
+            val protocol = settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_PROTOCOL)
             val i: Intent =
-                if (protocol.equals(GeneralKeys.PROTOCOL_GOOGLE_SHEETS, ignoreCase = true)) {
+                if (protocol.equals(ProjectKeys.PROTOCOL_GOOGLE_SHEETS, ignoreCase = true)) {
                     if (PlayServicesChecker().isGooglePlayServicesAvailable(this)) {
                         Intent(
                             applicationContext,
