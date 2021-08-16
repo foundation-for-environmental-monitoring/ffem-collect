@@ -224,4 +224,33 @@ public class AnalyticsEvents {
      * Tracks how often users reconfigure a project using QR codes
      */
     public static final String RECONFIGURE_PROJECT = "ProjectReconfigure";
+
+    public static final String FORMS_PROVIDER_QUERY = "FormsProviderQuery";
+    public static final String FORMS_PROVIDER_INSERT = "FormsProviderInsert";
+    public static final String FORMS_PROVIDER_UPDATE = "FormsProviderUpdate";
+    public static final String FORMS_PROVIDER_DELETE = "FormsProviderDelete";
+
+    public static final String INSTANCE_PROVIDER_QUERY = "InstanceProviderQuery";
+    public static final String INSTANCE_PROVIDER_INSERT = "InstanceProviderInsert";
+    public static final String INSTANCE_PROVIDER_UPDATE = "InstanceProviderUpdate";
+    public static final String INSTANCE_PROVIDER_DELETE = "InstanceProviderDelete";
+
+    /**
+     * These track how often the external edit or view actions are used for forms or instances.
+     * One event tracks when a project ID is included with the action URI and the other tracks when
+     * it's not included.
+     */
+    public static final String FORM_ACTION_WITH_PROJECT_ID = "FormActionWithProjectId";
+    public static final String FORM_ACTION_WITHOUT_PROJECT_ID = "FormActionWithoutProjectId";
+
+    /**
+     * Tracks how often an external edit or view action includes an extra we'd like to deprecate.
+     */
+    public static final String FORM_ACTION_WITH_FORM_MODE_EXTRA = "FormActionWithFormModeExtra";
+
+    /**
+     * Tracks how often the app needs to recreate the directory for the current project
+     * when returning to or launching the app.
+     */
+    public static final String RECREATE_PROJECT_DIR = "RecreateProjectDir";
 }

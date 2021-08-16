@@ -34,6 +34,7 @@ import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.LocaleHelper;
 import org.odk.collect.androidshared.data.AppState;
 import org.odk.collect.androidshared.data.StateStore;
+import org.odk.collect.androidshared.utils.ExternalFilesUtils;
 import org.odk.collect.audiorecorder.AudioRecorderDependencyComponent;
 import org.odk.collect.audiorecorder.AudioRecorderDependencyComponentProvider;
 import org.odk.collect.audiorecorder.DaggerAudioRecorderDependencyComponent;
@@ -121,6 +122,8 @@ public class Collect extends Application implements
     @Override
     public void onCreate() {
         super.onCreate();
+        ExternalFilesUtils.testExternalFilesAccess(this);
+
         singleton = this;
 
         setupDagger();
@@ -198,20 +201,6 @@ public class Collect extends Application implements
     public void setComponent(AppDependencyComponent applicationComponent) {
         this.applicationComponent = applicationComponent;
         applicationComponent.inject(this);
-    }
-
-    /**
-     * Gets a unique, privacy-preserving identifier for the current form.
-     *
-     * @return md5 hash of the form title, a space, the form ID
-     */
-    public static String getCurrentFormIdentifierHash() {
-        FormController formController = getInstance().getFormController();
-        if (formController != null) {
-            return formController.getCurrentFormIdentifierHash();
-        }
-
-        return "";
     }
 
     /**
