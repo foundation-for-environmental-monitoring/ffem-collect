@@ -434,6 +434,8 @@ dependencies {
 
     // Real LeakCanary for debug builds only: notifications, analysis, etc
 //    debugImplementation Dependencies.leakcanary
+
+    implementation 'com.google.android.play:core-ktx:1.8.1'
 }
 
 // Must be at bottom to prevent dependency collisions

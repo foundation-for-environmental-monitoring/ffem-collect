@@ -116,15 +116,15 @@ class SignInActivity : CollectAbstractActivity() {
                         editPassword!!.text.toString().trim { it <= ' ' }, propertyManager
                     )
                 }
-                var projectName = "Existing"
-                if (webCredentialsUtils != null) {
-                    projectName = webCredentialsUtils!!.userNameFromPreferences
-                }
-                val project = Saved(
-                    currentProjectProvider!!.getCurrentProjectId()!!,
-                    projectName, projectName.substring(0, 1).uppercase(), "#3e9fcc"
-                )
-                projectMigrator!!.updateProject(project)
+//                var projectName = "Existing"
+//                if (webCredentialsUtils != null) {
+//                    projectName = webCredentialsUtils!!.userNameFromPreferences
+//                }
+//                val project = Saved(
+//                    currentProjectProvider!!.getCurrentProjectId()!!,
+//                    projectName, projectName.substring(0, 1).uppercase(), "#3e9fcc"
+//                )
+//                projectMigrator!!.updateProject(project)
                 startActivity(Intent(baseContext, MainMenuActivity::class.java))
                 finish()
             }
