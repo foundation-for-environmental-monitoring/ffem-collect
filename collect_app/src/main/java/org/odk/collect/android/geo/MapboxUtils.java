@@ -1,7 +1,7 @@
 package org.odk.collect.android.geo;
 
-// Brand change ----
-public class MapboxUtils {
+public final class MapboxUtils {
+    // Brand change ----
     private MapboxUtils() {
     }
 }
