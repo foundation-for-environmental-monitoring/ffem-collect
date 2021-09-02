@@ -15,12 +15,12 @@
   <!--Text for an action button on the main screen.-->
   <string name="view_sent_forms">भेज चुके फॉर्म देखें</string>
   <!--Text for an action button on the main screen. A form count is provided in parentheses.-->
-  <string name="view_sent_forms_button">भेज चुके फॉर्म (%s) देखें </string>
+  <string name="view_sent_forms_button">भेज चुके फॉर्म (%s) देखें</string>
   <!--Text for an action button on the main screen.-->
   <string name="get_forms">खाली फॉर्म प्राप्त करें</string>
   <!--Text for an action button on the main screen.-->
   <string name="manage_files">संरक्षित फॉर्म मिटायें</string>
-  <string name="version_number">%s</string>
+  <string name="version_number">संस्करण: %s</string>
   <!--Please format date appropriately for your language: http://docs.oracle.com/javase/6/docs/api/java/text/SimpleDateFormat.html-->
   <string name="added_on_date_at_time">EEE, MMM dd, yyyy \'पर जोड़ा\' HH:mm \'पर\' </string>
   <!--Please format date appropriately for your language: http://docs.oracle.com/javase/6/docs/api/java/text/SimpleDateFormat.html-->
@@ -38,6 +38,7 @@
   <string name="encrypted_form">एन्क्रिप्ट किए गए फॉर्म</string>
   <string name="deleted_form">समाप्त फॉर्म</string>
   <string name="sort_the_list">सूची को सॉर्ट करें</string>
+  <string name="sort_by">क्रमबद्ध प्रकार</string>
   <string name="sort_by_name_asc">नाम, A-Z</string>
   <string name="sort_by_name_desc">नाम, Z-A</string>
   <string name="sort_by_date_asc">दिनांक, नयी पहले </string>
@@ -78,6 +79,7 @@
   <!--Text of button from the form's table of contents to navigate out of a group or a repeat-->
   <string name="jump_to_previous">ऊपर जाएं</string>
   <!--Displayed below group names in a form's table of contents-->
+  <string name="group_label">समूह</string>
   <!--Displayed below repeat names in a form's table of contents-->
   <string name="exit">बाहर आयें</string>
   <!--This sentence is used in the dialog for adding repeats and will be completed by a singular noun usually. Examples would be ‘Add “observation”?’ or ‘Add “Reading”?’. If the phrase doesn’t make sense in your language you can add a word like “new”, being careful of gender/plural.-->
@@ -245,14 +247,18 @@
   <string name="openmap_cartodb_positron">CartoDB Positron</string>
   <string name="openmap_cartodb_darkmatter">CartoDB डार्क मैटर</string>
   <string name="basemap">बेसमैप</string>
+  <string name="basemap_source">स्रोत</string>
   <string name="streets">स्ट्रीट</string>
   <string name="terrain"> भूभाग</string>
   <string name="hybrid">हाइब्रिड </string>
   <string name="satellite">उपग्रह</string>
   <string name="google_play_services_error_occured">गूगल मानचित्र तक पहुंचने में असमर्थ क्या गूगल प्ले सर्विस इनस्टॉल है?</string>
+  <string name="reference_layer">संदर्भ परत</string>
+  <string name="layer_data_file">परत डेटा फ़ाइल</string>
   <string name="view_change_location">लोकेशन देखें या बदलें</string>
   <string name="getting_location">लोकेशन लोड हो रही है</string>
   <string name="get_location">लोकेशन  रिकार्ड करें </string>
+  <string name="change_location">स्थान बदलें</string>
   <string name="provider_disabled_error">क्षमा करें, लोकेशन प्रदाता सक्षम नही हैं!</string>
   <string name="gps_result">अक्षांश: %1$s \n देशांतर: %2$s \n ऊंचाई: %3$sm \n शुद्धता: %4$sm</string>
   <!--Action to go to Android settings. Displayed when location providers are disabled.-->
@@ -317,6 +323,7 @@
   <string name="fetching_file">%3$sफॉर्म(s) का%1$s.\n\nफॉर्म %2$sमिल रहा है.</string>
   <string name="form_download_progress">%1$s. %3$sकी %2$sमीडिया फाइलें मिल रही हैं: </string>
   <string name="version">संस्करण:</string>
+  <string name="newer_version_of_a_form_info">इस फॉर्म के लिए एक अपडेट</string>
   <!--##############################################
     # DELETE SAVED FORM
     ##############################################-->
@@ -334,15 +341,18 @@
   <!--##############################################
     # GENERAL SETTINGS
     ##############################################-->
+  <string name="project_settings">प्रोजेक्ट सेटिंग्स</string>
   <!--Title of a settings section-->
   <string name="server_settings_title">सर्वर</string>
   <!--Subtext of a settings section-->
   <!--Title of a settings section-->
+  <string name="project_display_title">प्रोजेक्ट सेटिंग्स</string>
   <!--Subtext of a settings section-->
   <!--Title of a settings section-->
   <string name="client">यूजर इंटरफेस</string>
   <!--Subtext of a settings section-->
   <!--Title of a settings section-->
+  <string name="maps">नक्शे</string>
   <!--Subtext of a settings section-->
   <!--Title of a settings section-->
   <string name="form_management_preferences">फॉर्म मैनेजमेंट</string>
@@ -376,6 +386,7 @@
   <string name="google_sheets_url">फ़ॉलबैक सबमिशन URL</string>
   <!--Description for Fallback submission URL setting-->
   <string name="google_sheets_url_hint">फॉर्म को एक सबमिशन URL सेट करना होगा यदि नहीं तो इस URL का उपयोग किया जाएगा।</string>
+  <string name="app_theme">आकार</string>
   <string name="language">भाषा</string>
   <string name="use_device_language">डिवाइस की भाषा प्रयोग करें </string>
   <string name="font_size">अक्षर फॉन्ट आकार</string>
@@ -391,6 +402,7 @@
   <string name="swipe_buttons_navigation">स्वाइप और बटन का प्रयोग करें</string>
   <!--Text for navigation button showed at the bottom of a form that's being filled. Try to use a short word common for navigation.-->
   <string name="form_forward">आगामी</string>
+  <string name="form_backward">वापस</string>
   <!--Text for navigation button showed at the bottom of a form that's being filled. Try to use a short word common for navigation.-->
   <string name="show_splash_title">स्प्लैश स्क्रीन</string>
   <string name="show_splash_summary">एप्लिकेशन प्रारंभ होने पर दिखाता है </string>
@@ -400,22 +412,29 @@
   <string name="use_odk_default">डिफ़ॉल्ट इमेज प्रयोग करें</string>
   <string name="change_splash_path">इमेज बदले</string>
   <!--Heading for the settings category about updating blank forms-->
+  <string name="form_update_category">फॉर्म अपडेट</string>
   <!--Name of the setting that defines how blank forms are updated from the server.-->
+  <string name="form_update_mode_title">रिक्त फॉर्म अपडेट मोड</string>
   <!--One of the possible settings values for "Blank form update mode". Manual update mode means forms have to be explicitly downloaded from Get Blank Forms.-->
+  <string name="manual">स्वचालित नहीं</string>
   <!--One of the possible settings values for "Blank form update mode". "Previously downloaded" update mode means forms that have been manually downloaded will be kept up to date.-->
   <!--One of the possible settings values for "Blank form update mode". "Exactly match server" update mode means that new forms or form updates on the server will be downloaded and forms that the server doesn't know about will be removed.-->
   <!--Name of the setting that defines how often blank forms are updated from the server.-->
+  <string name="form_update_frequency_title">स्वचालित अपडेट आवृत्ति</string>
   <!--Frequency for requesting blank form updates from the server-->
   <!--Frequency for requesting blank form updates from the server-->
   <!--Frequency for requesting blank form updates from the server-->
   <!--Frequency for requesting blank form updates from the server-->
   <!--Name of setting that defines whether form updates should be automatically downloaded when in "previously downloaded forms only" download mode-->
+  <string name="automatic_download">स्वचालित डाउनलोड</string>
+  <string name="hide_old_form_versions_setting_title">पुराने फॉर्म संस्करण छुपाएं</string>
+  <string name="hide_old_form_versions_setting_summary">डाउनलोड किए गए फॉर्म का केवल नवीनतम संस्करण दिखाएं</string>
   <string name="form_submission_category">फॉर्म भेजना</string>
   <string name="autosend_selector_title">स्वतः भेजें</string>
   <string name="autosend">स्वतः भेजें</string>
   <string name="off">बंद </string>
   <string name="wifi_autosend">केवल वाई-फाई </string>
-  <string name="cellular_autosend"> केवल सेलुलर</string>
+  <string name="cellular_autosend">केवल सेलुलर</string>
   <string name="wifi_cellular_autosend">वाई-फाई या सेलुलर</string>
   <string name="delete_after_send">भेजने के बाद मिटायें</string>
   <string name="delete_after_send_summary">सर्वर को भेजने के बाद अंतिम फॉर्म और मीडिया मिटाता है</string>
@@ -423,15 +442,21 @@
   <string name="default_completed">फाइनल करने हेतु डिफ़ॉल्ट </string>
   <string name="default_completed_summary">फॉर्म को डिफ़ॉल्ट फाइनल जैसे मार्क करें  </string>
   <string name="constraint_behavior_title">बाधा प्रसंस्करण</string>
-  <string name="constraint_behavior">प्रसंस्करण व्यवहार बाधा </string>
+  <string name="constraint_behavior">प्रसंस्करण व्यवहार बाधा</string>
   <string name="constraint_behavior_on_swipe">फारवर्ड  स्वाइप पर मान्य करें</string>
   <string name="constraint_behavior_on_finalize">जब तक फाइनल नही होता मान्यता नहीं दें</string>
   <string name="high_resolution_title">उच्च रेज़ोल्युशन वीडियो</string>
   <string name="high_resolution_summary">उच्च-रिज़ॉल्यूशन वीडियो रिकॉर्डिंग सक्षम करें</string>
-  <!--Name of setting for enabling guidance hints while filling forms. Guidance hints are meant for training or other specialized contexts.-->
+  <string name="image_size_title">फोटो का आकार</string>
+  <string name="image_size_original">कैमरे से मूल आकार (डिफ़ॉल्ट)</string>
+
+  <!-- Name of setting for enabling guidance hints while filling forms. Guidance hints are meant for training or other specialized contexts. -->
+  <string name="guidance_hint_title">प्रश्नों के लिए सहायता दिखाएं</string>
   <string name="guidance_no">नहीं</string>
-  <!--Guidance hints can be displayed behind an icon that must be tapped to reveal the hint.-->
-  <!--Title for setting to let the user switch between using Collect or another app (on the device) for recording audio-->
+  <string name="guidance_yes">हाँ - हमेशा दिखाया गया</string>
+  <!-- Guidance hints can be displayed behind an icon that must be tapped to reveal the hint. -->
+  <string name="guidance_yes_collapsed">हाँ - क्लिक पर</string>
+  <string name="external_app_recording">ऑडियो रिकॉर्डिंग के लिए बाहरी ऐप का इस्तेमाल करें</string>
   <string name="form_import_category">फॉर्म आयात </string>
   <string name="analytics_preferences">डेटा का उपयोग</string>
   <string name="analytics">अनाम उपयोग डेटा एकत्र करें</string>
@@ -515,6 +540,7 @@
   <!--##############################################
      # SETTINGS IMPORT
      ##############################################-->
+  <string name="import_qrcode_sd">क्यूआर कोड आयात करें</string>
   <string name="successfully_imported_settings">सेटिंग सफलतापूर्वक आयातित की गईं</string>
   <string name="encoding_max_limit">अधिकतम वर्ण सीमा आ गयी: सभी सेटिंग्स के लिए क्यूआर कोड नहीं बनाया जा सकता</string>
   <string name="share">शेयर</string>
@@ -546,12 +572,37 @@
   <!--##############################################
      # Projects
      ##############################################-->
-  <!--Title of the dialog shown when attempting to create a project with connection settings that match an existing project-->
-  <!--Detail text of the dialog shown when attempting to create a project with connection settings that match an existing project-->
-  <!--Button text for adding a duplicate project-->
-  <!--Buton text for switching to an existing project-->
+  <string name="projects">प्रोजेक्ट्स</string>
+  <string name="settings">सेटिंग्स</string>
+  <string name="add_project">प्रोजेक्ट जोड़ें</string>
+  <string name="add">जोड़ें</string>
+  <!-- Title of the dialog shown when attempting to create a project with connection settings that match an existing project -->
+  <string name="duplicate_project">डुप्लीकेट प्रोजेक्ट</string>
+  <!-- Detail text of the dialog shown when attempting to create a project with connection settings that match an existing project -->
+  <string name="duplicate_project_details">इन सेटिंग्स वाला प्रोजेक्ट पहले से मौजूद है। क्या आप मौजूदा प्रोजेक्ट पर स्विच करना चाहते हैं या एक नया जोड़ना चाहते हैं?</string>
+  <!-- Button text for adding a duplicate project -->
+  <string name="add_duplicate_project">डुप्लीकेट प्रोजेक्ट जोड़ें</string>
+  <!-- Buton text for switching to an existing project -->
+  <string name="switch_to_existing">मौजूदा प्रोजेक्ट पर स्विच करें</string>
+
+  <string name="project_name">प्रोजेक्ट का नाम</string>
+  <string name="project_icon">प्रोजेक्ट आइकन</string>
+  <string name="project_color">प्रोजेक्ट का रंग</string>
+  <!-- Toast text shown when the current project is changed -->
+  <string name="switched_project">%s पर स्विच किया गया</string>
+  <!-- Description for screen readers of which project is in use. This is part of the project selection dialog -->
+  <string name="using_project">सक्रिय: %s</string>
+  <!-- Description for screen readers of the action to switch to a different existing project. This is part of the project selection dialog -->
+  <string name="switch_to_project">%s पर स्विच करें</string>
+  <string name="delete_project_confirm_message">सभी रिक्त फ़ॉर्म, सबमिशन और सेटिंग स्थायी रूप से हटा दी जाएंगी.</string>
   <string name="delete_project_yes">हाँ</string>
   <string name="delete_project_no">नहीं</string>
+  <string name="cannot_delete_project_title">प्रोजेक्ट हटाया नहीं जा सकता</string>
+  <string name="cannot_delete_project_message_one">भेजने के लिए फॉर्म हैं। किसी प्रोजेक्ट को हटाने के लिए, आपको पहले उन सबमिशन को भेजना या हटाना होगा।</string>
+  <string name="cannot_delete_project_message_two">ऐप व्यस्त है। बाद में पुन: प्रयास करें।</string>
+  <string name="or">या</string>
+  <string name="hex_color">हेक्स रंग</string>
+  <string name="invalid_hex_code">अमान्य हेक्स कोड</string>
   <!--##############################################
      # First launch and initial configuration
      ##############################################-->
