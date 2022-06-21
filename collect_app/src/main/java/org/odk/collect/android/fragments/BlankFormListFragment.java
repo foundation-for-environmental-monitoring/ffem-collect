@@ -25,11 +25,14 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.loader.content.CursorLoader;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.odk.collect.android.R;
 import org.odk.collect.android.adapters.FormListAdapter;
 import org.odk.collect.android.dao.CursorLoaderFactory;
 import org.odk.collect.android.database.forms.DatabaseFormColumns;
-import org.odk.collect.android.fragments.dialogs.ProgressDialogFragment;
+import org.odk.collect.android.utilities.ChangeLockProvider;
+import org.odk.collect.material.MaterialProgressDialogFragment;
 import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.itemsets.FastExternalItemsetsRepository;
 import org.odk.collect.android.listeners.DeleteFormsListener;
@@ -37,10 +40,10 @@ import org.odk.collect.android.listeners.DiskSyncListener;
 import org.odk.collect.android.projects.CurrentProjectProvider;
 import org.odk.collect.android.tasks.DeleteFormsTask;
 import org.odk.collect.android.tasks.FormSyncTask;
-import org.odk.collect.android.utilities.DialogUtils;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.DialogFragmentUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
 
 import javax.inject.Inject;
 
@@ -71,6 +74,9 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
     @Inject
     CurrentProjectProvider currentProjectProvider;
 
+    @Inject
+    ChangeLockProvider changeLockProvider;
+
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
@@ -87,7 +93,7 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
 
         if (backgroundTasks == null) {
             backgroundTasks = new BackgroundTasks();
-            backgroundTasks.formSyncTask = new FormSyncTask();
+            backgroundTasks.formSyncTask = new FormSyncTask(changeLockProvider, currentProjectProvider.getCurrentProject().getUuid());
             backgroundTasks.formSyncTask.setDiskSyncListener(this);
             backgroundTasks.formSyncTask.execute((Void[]) null);
         }
@@ -111,7 +117,7 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
             deleteComplete(backgroundTasks.deleteFormsTask.getDeleteCount());
         }
         if (backgroundTasks.deleteFormsTask == null) {
-            DialogUtils.dismissDialog(ProgressDialogFragment.class, getActivity().getSupportFragmentManager());
+            DialogFragmentUtils.dismissDialog(MaterialProgressDialogFragment.class, getActivity().getSupportFragmentManager());
         }
     }
 
@@ -157,7 +163,7 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
      * Create the form delete dialog
      */
     private void createDeleteFormsDialog() {
-        alertDialog = new AlertDialog.Builder(getContext()).create();
+        alertDialog = new MaterialAlertDialogBuilder(getContext()).create();
         alertDialog.setTitle(getString(R.string.delete_file));
         alertDialog.setMessage(getString(R.string.delete_confirm,
                 String.valueOf(getCheckedCount())));
@@ -186,8 +192,8 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
     @Override
     public void progressUpdate(Integer progress, Integer total) {
         String message = String.format(getResources().getString(R.string.deleting_form_dialog_update_message), progress, total);
-        ProgressDialogFragment existingDialog = (ProgressDialogFragment) requireActivity().getSupportFragmentManager()
-                .findFragmentByTag(ProgressDialogFragment.class.getName());
+        MaterialProgressDialogFragment existingDialog = (MaterialProgressDialogFragment) requireActivity().getSupportFragmentManager()
+                .findFragmentByTag(MaterialProgressDialogFragment.class.getName());
 
         if (existingDialog != null) {
             existingDialog.setMessage(message);
@@ -201,16 +207,16 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
     private void deleteSelectedForms() {
         // only start if no other task is running
         if (backgroundTasks.deleteFormsTask == null) {
-            Bundle args = new Bundle();
-            args.putSerializable(ProgressDialogFragment.MESSAGE, getResources().getString(R.string.form_delete_message));
-            args.putBoolean(ProgressDialogFragment.CANCELABLE, false);
-            DialogUtils.showIfNotShowing(ProgressDialogFragment.class, args, getActivity().getSupportFragmentManager());
+            MaterialProgressDialogFragment progressDialogFragment = new MaterialProgressDialogFragment();
+            progressDialogFragment.setMessage(getResources().getString(R.string.form_delete_message));
+            progressDialogFragment.setCancelable(false);
+            DialogFragmentUtils.showIfNotShowing(progressDialogFragment, MaterialProgressDialogFragment.class, getActivity().getSupportFragmentManager());
 
             backgroundTasks.deleteFormsTask = new DeleteFormsTask(formsRepositoryProvider.get(), instancesRepositoryProvider.get());
             backgroundTasks.deleteFormsTask.setDeleteListener(this);
             backgroundTasks.deleteFormsTask.execute(getCheckedIdObjects());
         } else {
-            ToastUtils.showLongToast(R.string.file_delete_in_progress);
+            ToastUtils.showLongToast(requireContext(), R.string.file_delete_in_progress);
         }
     }
 
@@ -233,13 +239,13 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
 
         if (deletedForms == toDeleteCount) {
             // all deletes were successful
-            ToastUtils.showShortToast(getString(R.string.file_deleted_ok, String.valueOf(deletedForms)));
+            ToastUtils.showShortToast(requireContext(), getString(R.string.file_deleted_ok, String.valueOf(deletedForms)));
             // Brand change
             setupAdapter();
         } else {
             // had some failures
             Timber.e("Failed to delete %d forms", toDeleteCount - deletedForms);
-            ToastUtils.showLongToast(getString(R.string.file_deleted_error, String.valueOf(getCheckedCount()
+            ToastUtils.showLongToast(requireContext(), getString(R.string.file_deleted_error, String.valueOf(getCheckedCount()
                     - deletedForms), String.valueOf(getCheckedCount())));
         }
         backgroundTasks.deleteFormsTask = null;
@@ -250,7 +256,7 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
         deleteButton.setEnabled(false);
 
         updateAdapter();
-        DialogUtils.dismissDialog(ProgressDialogFragment.class, getActivity().getSupportFragmentManager());
+        DialogFragmentUtils.dismissDialog(MaterialProgressDialogFragment.class, getActivity().getSupportFragmentManager());
     }
 
     @Override
@@ -260,7 +266,7 @@ public class BlankFormListFragment extends FormListFragment implements DiskSyncL
                 if (areCheckedItems()) {
                     createDeleteFormsDialog();
                 } else {
-                    ToastUtils.showShortToast(R.string.noselect_error);
+                    ToastUtils.showShortToast(requireContext(), R.string.noselect_error);
                 }
                 break;
 

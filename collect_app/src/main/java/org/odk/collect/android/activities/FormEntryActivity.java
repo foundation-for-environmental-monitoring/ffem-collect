@@ -14,6 +14,24 @@
 
 package org.odk.collect.android.activities;
 
+import static android.content.DialogInterface.BUTTON_NEGATIVE;
+import static android.content.DialogInterface.BUTTON_POSITIVE;
+import static android.view.animation.AnimationUtils.loadAnimation;
+import static org.javarosa.form.api.FormEntryController.EVENT_PROMPT_NEW_REPEAT;
+import static org.odk.collect.android.analytics.AnalyticsEvents.OPEN_MAP_KIT_RESPONSE;
+import static org.odk.collect.android.analytics.AnalyticsEvents.SAVE_INCOMPLETE;
+import static org.odk.collect.android.formentry.FormIndexAnimationHandler.Direction.BACKWARDS;
+import static org.odk.collect.android.formentry.FormIndexAnimationHandler.Direction.FORWARDS;
+import static org.odk.collect.android.utilities.AnimationUtils.areAnimationsEnabled;
+import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
+import static org.odk.collect.android.utilities.DialogUtils.getDialog;
+import static org.odk.collect.androidshared.ui.DialogFragmentUtils.showIfNotShowing;
+import static org.odk.collect.androidshared.ui.ToastUtils.showLongToast;
+import static org.odk.collect.androidshared.ui.ToastUtils.showShortToast;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_COMPLETED_DEFAULT;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_NAVIGATION;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_MOVING_BACKWARDS;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -23,6 +41,7 @@ import android.location.LocationManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
@@ -34,6 +53,7 @@ import android.view.View;
 import android.view.ViewGroup.LayoutParams;
 import android.view.animation.Animation;
 import android.view.animation.Animation.AnimationListener;
+import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -43,12 +63,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModelProviders;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.javarosa.core.model.FormDef;
 import org.javarosa.core.model.FormIndex;
@@ -108,44 +128,35 @@ import org.odk.collect.android.fragments.dialogs.CustomDatePickerDialog;
 import org.odk.collect.android.fragments.dialogs.CustomTimePickerDialog;
 import org.odk.collect.android.fragments.dialogs.LocationProvidersDisabledDialog;
 import org.odk.collect.android.fragments.dialogs.NumberPickerDialog;
-import org.odk.collect.android.fragments.dialogs.ProgressDialogFragment;
 import org.odk.collect.android.fragments.dialogs.RankingWidgetDialog;
 import org.odk.collect.android.fragments.dialogs.SelectMinimalDialog;
 import org.odk.collect.android.instancemanagement.InstanceDeleter;
 import org.odk.collect.android.javarosawrapper.FormController;
 import org.odk.collect.android.javarosawrapper.FormController.FailedConstraint;
-import org.odk.collect.android.javarosawrapper.FormDesignException;
+import org.odk.collect.android.javarosawrapper.RepeatsInFieldListException;
 import org.odk.collect.android.listeners.AdvanceToNextListener;
 import org.odk.collect.android.listeners.FormLoaderListener;
-import org.odk.collect.android.listeners.PermissionListener;
 import org.odk.collect.android.listeners.SavePointListener;
 import org.odk.collect.android.listeners.SwipeHandler;
 import org.odk.collect.android.listeners.WidgetValueChangedListener;
 import org.odk.collect.android.logic.ImmutableDisplayableQuestion;
 import org.odk.collect.android.logic.PropertyManager;
-import org.odk.collect.android.permissions.PermissionsChecker;
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.projects.CurrentProjectProvider;
 import org.odk.collect.android.storage.StoragePathProvider;
 import org.odk.collect.android.storage.StorageSubdirectory;
 import org.odk.collect.android.tasks.FormLoaderTask;
 import org.odk.collect.android.tasks.SaveFormIndexTask;
 import org.odk.collect.android.tasks.SavePointTask;
-import org.odk.collect.android.utilities.ActivityAvailability;
 import org.odk.collect.android.utilities.ApplicationConstants;
 import org.odk.collect.android.utilities.ContentUriHelper;
 import org.odk.collect.android.utilities.DestroyableLifecyleOwner;
-import org.odk.collect.android.utilities.DialogUtils;
 import org.odk.collect.android.utilities.ExternalAppIntentProvider;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.android.utilities.MultiClickGuard;
 import org.odk.collect.android.utilities.PlayServicesChecker;
 import org.odk.collect.android.utilities.ScreenContext;
 import org.odk.collect.android.utilities.SnackbarUtils;
 import org.odk.collect.android.utilities.SoftKeyboardController;
-import org.odk.collect.android.utilities.ToastUtils;
 import org.odk.collect.android.widgets.DateTimeWidget;
 import org.odk.collect.android.widgets.QuestionWidget;
 import org.odk.collect.android.widgets.RangePickerDecimalWidget;
@@ -156,12 +167,22 @@ import org.odk.collect.android.widgets.utilities.FormControllerWaitingForDataReg
 import org.odk.collect.android.widgets.utilities.InternalRecordingRequester;
 import org.odk.collect.android.widgets.utilities.ViewModelAudioPlayer;
 import org.odk.collect.android.widgets.utilities.WaitingForDataRegistry;
+import org.odk.collect.androidshared.system.IntentLauncher;
+import org.odk.collect.androidshared.ui.DialogFragmentUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
 import org.odk.collect.async.Scheduler;
 import org.odk.collect.audioclips.AudioClipViewModel;
 import org.odk.collect.audiorecorder.recording.AudioRecorder;
+import org.odk.collect.externalapp.ExternalAppUtils;
 import org.odk.collect.forms.Form;
 import org.odk.collect.forms.FormsRepository;
 import org.odk.collect.forms.instances.Instance;
+import org.odk.collect.material.MaterialProgressDialogFragment;
+import org.odk.collect.permissions.PermissionListener;
+import org.odk.collect.permissions.PermissionsChecker;
+import org.odk.collect.settings.keys.ProjectKeys;
+import org.odk.collect.settings.keys.ProtectedProjectKeys;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -169,6 +190,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import javax.inject.Inject;
 
@@ -223,8 +245,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     private static final boolean EVALUATE_CONSTRAINTS = true;
     public static final boolean DO_NOT_EVALUATE_CONSTRAINTS = false;
 
-    public static final String ANSWER_KEY = "value"; // this value can not be changed because it is also used by external apps
-
     public static final String KEY_INSTANCES = "instances";
     public static final String KEY_SUCCESS = "success";
     public static final String KEY_ERROR = "error";
@@ -250,6 +270,8 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     public static final String KEY_AUTO_SAVED = "autosaved";
 
     public static final String KEY_READ_PHONE_STATE_PERMISSION_REQUEST_NEEDED = "readPhoneStatePermissionRequestNeeded";
+
+    public static final String TAG_PROGRESS_DIALOG_MEDIA_LOADING = FormEntryActivity.class.getName() + MaterialProgressDialogFragment.class.getName() + "mediaLoading";
 
     private boolean autoSaved;
     private boolean allowMovingBackwards;
@@ -342,9 +364,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     PermissionsChecker permissionsChecker;
 
     @Inject
-    ActivityAvailability activityAvailability;
-
-    @Inject
     ExternalAppIntentProvider externalAppIntentProvider;
 
     @Inject
@@ -352,6 +371,9 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Inject
     CurrentProjectProvider currentProjectProvider;
+
+    @Inject
+    IntentLauncher intentLauncher;
 
     private final LocationProvidersReceiver locationProvidersReceiver = new LocationProvidersReceiver();
 
@@ -374,6 +396,16 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
      */
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Workaround for https://issuetracker.google.com/issues/37124582. Some widgets trigger
+        // this issue by including WebViews
+        if (Build.VERSION.SDK_INT >= 24) {
+            try {
+                new WebView(this);
+            } catch (Exception | Error e) {
+                // Don't crash if WebView not available
+            }
+        }
+
         super.onCreate(savedInstanceState);
 
         Collect.getInstance().getComponent().inject(this);
@@ -381,7 +413,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
         setContentView(R.layout.form_entry);
         setupViewModels();
-        swipeHandler = new SwipeHandler(this, settingsProvider.getGeneralSettings());
+        swipeHandler = new SwipeHandler(this, settingsProvider.getUnprotectedSettings());
 
         compositeDisposable.add(eventBus
                 .register(ReadPhoneStatePermissionRxEvent.class)
@@ -450,7 +482,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     private void setupViewModels() {
         backgroundLocationViewModel = ViewModelProviders
-                .of(this, new BackgroundLocationViewModel.Factory(permissionsProvider, settingsProvider.getGeneralSettings()))
+                .of(this, new BackgroundLocationViewModel.Factory(permissionsProvider, settingsProvider.getUnprotectedSettings()))
                 .get(BackgroundLocationViewModel.class);
 
         backgroundAudioViewModel = new ViewModelProvider(this, backgroundAudioViewModelFactory).get(BackgroundAudioViewModel.class);
@@ -474,9 +506,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             }
         });
 
-        formEntryViewModel = ViewModelProviders
-                .of(this, formEntryViewModelFactory)
+        formEntryViewModel = new ViewModelProvider(this, formEntryViewModelFactory)
                 .get(FormEntryViewModel.class);
+
+        formEntryViewModel.setAnswerListener(this::onAnswer);
 
         formEntryViewModel.getError().observe(this, error -> {
             if (error instanceof FormEntryViewModel.NonFatal) {
@@ -489,22 +522,22 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         formSaveViewModel.getSaveResult().observe(this, this::handleSaveResult);
         formSaveViewModel.isSavingAnswerFile().observe(this, isSavingAnswerFile -> {
             if (isSavingAnswerFile) {
-                DialogUtils.showIfNotShowing(SaveAnswerFileProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.showIfNotShowing(SaveAnswerFileProgressDialogFragment.class, getSupportFragmentManager());
             } else {
-                DialogUtils.dismissDialog(SaveAnswerFileProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(SaveAnswerFileProgressDialogFragment.class, getSupportFragmentManager());
             }
         });
 
         formSaveViewModel.getAnswerFileError().observe(this, file -> {
             if (file != null) {
-                DialogUtils.showIfNotShowing(SaveAnswerFileErrorDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.showIfNotShowing(SaveAnswerFileErrorDialogFragment.class, getSupportFragmentManager());
             }
         });
 
-        internalRecordingRequester = new InternalRecordingRequester(this, audioRecorder, permissionsProvider, formEntryViewModel);
+        internalRecordingRequester = new InternalRecordingRequester(this, audioRecorder, permissionsProvider);
 
         waitingForDataRegistry = new FormControllerWaitingForDataRegistry();
-        externalAppRecordingRequester = new ExternalAppRecordingRequester(this, activityAvailability, waitingForDataRegistry, permissionsProvider, formEntryViewModel);
+        externalAppRecordingRequester = new ExternalAppRecordingRequester(this, intentLauncher, waitingForDataRegistry, permissionsProvider);
 
         RecordingHandler recordingHandler = new RecordingHandler(formSaveViewModel, this, audioRecorder, new AMRAppender(), new M4AAppender());
         audioRecorder.getCurrentSession().observe(this, session -> {
@@ -525,6 +558,8 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     // Precondition: the instance directory must be ready so that the audit file can be created
     private void formControllerAvailable(@NonNull FormController formController) {
+        AnalyticsUtils.setForm(formController);
+
         menuDelegate.formLoaded(formController);
 
         identityPromptViewModel.formLoaded(formController);
@@ -571,7 +606,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     private void loadForm() {
         propertyManager.reload();
-        allowMovingBackwards = settingsProvider.getAdminSettings().getBoolean(KEY_MOVING_BACKWARDS);
+        allowMovingBackwards = settingsProvider.getProtectedSettings().getBoolean(KEY_MOVING_BACKWARDS);
 
         // If a parse error message is showing then nothing else is loaded
         // Dialogs mid form just disappear on rotation.
@@ -819,7 +854,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         if (intent == null && requestCode != RequestCodes.DRAW_IMAGE && requestCode != RequestCodes.ANNOTATE_IMAGE
                 && requestCode != RequestCodes.SIGNATURE_CAPTURE && requestCode != RequestCodes.IMAGE_CAPTURE) {
             Timber.d("The intent has a null value for requestCode: %s", requestCode);
-            showLongToast(getString(R.string.null_intent_value));
+            showLongToast(this, getString(R.string.null_intent_value));
             return;
         }
 
@@ -876,7 +911,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             case RequestCodes.EX_STRING_CAPTURE:
             case RequestCodes.EX_INT_CAPTURE:
             case RequestCodes.EX_DECIMAL_CAPTURE:
-                setWidgetData(intent.getExtras().get(ANSWER_KEY));
+                setWidgetData(ExternalAppUtils.getReturnedSingleValue(intent));
                 // Brand change --------
                 onScreenRefresh();
                 break;
@@ -887,9 +922,9 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         permissionsProvider.requestReadUriPermission(this, uri, getContentResolver(), new PermissionListener() {
             @Override
             public void granted() {
-                ProgressDialogFragment progressDialog = new ProgressDialogFragment();
+                MaterialProgressDialogFragment progressDialog = new MaterialProgressDialogFragment();
                 progressDialog.setMessage(getString(R.string.please_wait));
-                progressDialog.show(getSupportFragmentManager(), ProgressDialogFragment.COLLECT_PROGRESS_DIALOG_TAG);
+                DialogFragmentUtils.showIfNotShowing(progressDialog, TAG_PROGRESS_DIALOG_MEDIA_LOADING, getSupportFragmentManager());
 
                 mediaLoadingFragment.beginMediaLoadingTask(uri);
             }
@@ -916,6 +951,19 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         return null;
     }
 
+    private void onAnswer(FormIndex index, IAnswerData answer) {
+        ODKView currentViewIfODKView = getCurrentViewIfODKView();
+        if (currentViewIfODKView != null) {
+            Optional<QuestionWidget> widgetForIndex = currentViewIfODKView.getWidgets().stream()
+                    .filter((widget) -> widget.getFormEntryPrompt().getIndex().equals(index))
+                    .findFirst();
+
+            widgetForIndex.ifPresent(questionWidget -> {
+                ((WidgetDataReceiver) questionWidget).setData(answer);
+            });
+        }
+    }
+
     public void setWidgetData(Object data) {
         ODKView currentViewIfODKView = getCurrentViewIfODKView();
 
@@ -929,7 +977,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                             waitingForDataRegistry.cancelWaitingForData();
                         } catch (Exception e) {
                             Timber.e(e);
-                            ToastUtils.showLongToast(currentViewIfODKView.getContext().getString(R.string.error_attaching_binary_file,
+                            ToastUtils.showLongToast(this, currentViewIfODKView.getContext().getString(R.string.error_attaching_binary_file,
                                     e.getMessage()));
                         }
                         set = true;
@@ -975,7 +1023,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
             case R.id.menu_save:
                 // don't exit
-                saveForm(false, InstancesDaoHelper.isInstanceComplete(false, settingsProvider.getGeneralSettings().getBoolean(KEY_COMPLETED_DEFAULT)), null, true);
+                saveForm(false, InstancesDaoHelper.isInstanceComplete(false, settingsProvider.getUnprotectedSettings().getBoolean(KEY_COMPLETED_DEFAULT)), null, true);
                 return true;
         }
 
@@ -1007,8 +1055,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                     }
                     return false;
                 }
-            } catch (JavaRosaException | FormDesignException e) {
-                Timber.e(e);
+            } catch (JavaRosaException | RepeatsInFieldListException e) {
+                if (e instanceof JavaRosaException) {
+                    Timber.e(e);
+                }
                 createErrorDialog(e.getMessage(), false);
                 return false;
             }
@@ -1066,7 +1116,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     @Override
     public boolean onContextItemSelected(MenuItem item) {
         if (item.getItemId() == DELETE_REPEAT) {
-            DialogUtils.showIfNotShowing(DeleteRepeatDialogFragment.class, getSupportFragmentManager());
+            DialogFragmentUtils.showIfNotShowing(DeleteRepeatDialogFragment.class, getSupportFragmentManager());
         } else {
             ODKView odkView = getCurrentViewIfODKView();
             if (odkView != null) {
@@ -1154,8 +1204,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                     Timber.i("Created view for group %s %s",
                             groups.length > 0 ? groups[groups.length - 1].getLongText() : "[top]",
                             prompts.length > 0 ? prompts[0].getQuestionText() : "[no question]");
-                } catch (RuntimeException | FormDesignException e) {
-                    Timber.e(e);
+                } catch (RuntimeException | RepeatsInFieldListException e) {
+                    if (e instanceof RuntimeException) {
+                        Timber.e(e);
+                    }
                     // this is badness to avoid a crash.
                     try {
                         event = formController.stepToNextScreenEvent();
@@ -1273,7 +1325,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 // end brand change ------
         }
 
-        FormEndView endView = new FormEndView(this, formSaveViewModel.getFormName(), saveName, InstancesDaoHelper.isInstanceComplete(true, settingsProvider.getGeneralSettings().getBoolean(KEY_COMPLETED_DEFAULT)), new FormEndView.Listener() {
+        FormEndView endView = new FormEndView(this, formSaveViewModel.getFormName(), saveName, InstancesDaoHelper.isInstanceComplete(true, settingsProvider.getUnprotectedSettings().getBoolean(KEY_COMPLETED_DEFAULT)), new FormEndView.Listener() {
             @Override
             public void onSaveAsChanged(String saveAs) {
                 // Seems like this is needed for rotation?
@@ -1283,12 +1335,16 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             @Override
             public void onSaveClicked(boolean markAsFinalized) {
                 if (saveName.length() < 1) {
-                    showShortToast(R.string.save_as_error);
+                    showShortToast(FormEntryActivity.this, R.string.save_as_error);
                 } else {
                     formSaveViewModel.saveForm(getIntent().getData(), markAsFinalized, saveName, true);
                 }
             }
         });
+
+        if (!settingsProvider.getProtectedSettings().getBoolean(ProtectedProjectKeys.KEY_MARK_AS_FINALIZED)) {
+            endView.findViewById(R.id.mark_finished).setVisibility(View.GONE);
+        }
 
         // brand change ------
         // checkbox for if finished or ready to send
@@ -1297,11 +1353,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         instanceComplete.setOnCheckedChangeListener((compoundButton, isChecked) -> {
             checkFinalizedCheckBox(endView, isChecked);
         });
-// end brand change ------
-
-        if (!settingsProvider.getAdminSettings().getBoolean(ProtectedProjectKeys.KEY_MARK_AS_FINALIZED)) {
-            endView.findViewById(R.id.mark_finished).setVisibility(View.GONE);
-        }
+        // end brand change ------
 
         if (formController.getSubmissionMetadata().instanceName != null) {
             // if instanceName is defined in form, this is the name -- no
@@ -1313,7 +1365,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         }
 
         // override the visibility settings based upon admin preferences
-        if (!settingsProvider.getAdminSettings().getBoolean(ProtectedProjectKeys.KEY_SAVE_AS)) {
+        if (!settingsProvider.getProtectedSettings().getBoolean(ProtectedProjectKeys.KEY_SAVE_AS)) {
             endView.findViewById(R.id.save_form_as).setVisibility(View.GONE);
             endView.findViewById(R.id.save_name).setVisibility(View.GONE);
         }
@@ -1360,7 +1412,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     }
 
     private boolean moveScreen(Direction direction) {
-        currentView.cancelPendingInputEvents();
+        if (currentView != null) {
+            currentView.cancelPendingInputEvents();
+        }
+
         closeContextMenu();
         FormController formController = getFormController();
         if (formController == null) {
@@ -1370,7 +1425,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
         if (audioRecorder.isRecording() && !backgroundAudioViewModel.isBackgroundRecording()) {
             // We want the user to stop recording before changing screens
-            DialogUtils.showIfNotShowing(RecordingWarningDialogFragment.class, getSupportFragmentManager());
+            DialogFragmentUtils.showIfNotShowing(RecordingWarningDialogFragment.class, getSupportFragmentManager());
             return false;
         }
 
@@ -1471,7 +1526,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     private boolean saveBeforeNextView(FormController formController) {
         if (formController.currentPromptIsQuestion()) {
             // get constraint behavior preference value with appropriate default
-            String constraintBehavior = settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR);
+            String constraintBehavior = settingsProvider.getUnprotectedSettings().getString(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR);
 
             // if constraint behavior says we should validate on swipe, do so
             if (constraintBehavior.equals(ProjectKeys.CONSTRAINT_BEHAVIOR_ON_SWIPE)) {
@@ -1585,8 +1640,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                         }
                     }
                 }
-            } catch (FormDesignException e) {
-                Timber.e(e);
+            } catch (RepeatsInFieldListException e) {
                 createErrorDialog(e.getMessage(), false);
             }
         }
@@ -1625,7 +1679,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 return;
         }
 
-        ToastUtils.showShortToastInMiddle(constraintText);
+        ToastUtils.showShortToastInMiddle(this, constraintText);
     }
 
     /**
@@ -1697,7 +1751,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             errorMsg = errorMessage + "\n\n" + errorMsg;
             errorMessage = errorMsg;
         } else {
-            alertDialog = new AlertDialog.Builder(this).create();
+            alertDialog = new MaterialAlertDialogBuilder(this).create();
             errorMessage = errorMsg;
         }
 
@@ -1733,7 +1787,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         // save current answer
         if (current) {
             if (!saveAnswersForCurrentScreen(complete)) {
-                showShortToast(R.string.data_saved_error);
+                showShortToast(this, R.string.data_saved_error);
                 return false;
             }
         }
@@ -1759,10 +1813,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 break;
 
             case SAVED:
-                DialogUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
-                DialogUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
 
-                showShortToast(R.string.data_saved_ok);
+                showShortToast(this, R.string.data_saved_ok);
 
                 if (result.getRequest().viewExiting()) {
                     if (result.getRequest().shouldFinalize()) {
@@ -1775,8 +1829,8 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 break;
 
             case SAVE_ERROR:
-                DialogUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
-                DialogUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
 
                 String message;
 
@@ -1787,28 +1841,28 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                     message = getString(R.string.data_saved_error);
                 }
 
-                showLongToast(message);
+                showLongToast(this, message);
                 formSaveViewModel.resumeFormEntry();
                 break;
 
             case FINALIZE_ERROR:
-                DialogUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
-                DialogUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
 
-                showLongToast(String.format(getString(R.string.encryption_error_message),
+                showLongToast(this, String.format(getString(R.string.encryption_error_message),
                         result.getMessage()));
                 finishAndReturnInstance();
                 formSaveViewModel.resumeFormEntry();
                 break;
 
             case CONSTRAINT_ERROR: {
-                DialogUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
-                DialogUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(SaveFormProgressDialogFragment.class, getSupportFragmentManager());
+                DialogFragmentUtils.dismissDialog(ChangesReasonPromptDialogFragment.class, getSupportFragmentManager());
 
                 onScreenRefresh();
 
                 // get constraint behavior preference value with appropriate default
-                String constraintBehavior = settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR);
+                String constraintBehavior = settingsProvider.getUnprotectedSettings().getString(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR);
 
                 // an answer constraint was violated, so we need to display the proper toast(s)
                 // if constraint behavior is on_swipe, this will happen if we do a 'swipe' to the
@@ -1827,7 +1881,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     public void onSaveChangesClicked() {
-        saveForm(true, InstancesDaoHelper.isInstanceComplete(false, settingsProvider.getGeneralSettings().getBoolean(KEY_COMPLETED_DEFAULT)), null, true);
+        saveForm(true, InstancesDaoHelper.isInstanceComplete(false, settingsProvider.getUnprotectedSettings().getBoolean(KEY_COMPLETED_DEFAULT)), null, true);
     }
 
     @Nullable
@@ -1840,7 +1894,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
      * Confirm clear answer dialog
      */
     private void createClearDialog(final QuestionWidget qw) {
-        alertDialog = new AlertDialog.Builder(this).create();
+        alertDialog = new MaterialAlertDialogBuilder(this).create();
         alertDialog.setTitle(getString(R.string.clear_answer_ask));
 
         String question = qw.getFormEntryPrompt().getLongText();
@@ -1892,7 +1946,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 }
             }
         }
-        alertDialog = new AlertDialog.Builder(this)
+        alertDialog = new MaterialAlertDialogBuilder(this)
                 .setSingleChoiceItems(languages, selected,
                         (dialog, whichButton) -> {
                             Form form = formsRepository.getOneByPath(formPath);
@@ -1975,12 +2029,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
         activityDisplayed();
 
-// Brand change
-//        String navigation = settingsProvider.getGeneralSettings().getString(KEY_NAVIGATION);
-        showNavigationButtons = true;
+        String navigation = settingsProvider.getUnprotectedSettings().getString(KEY_NAVIGATION);
+        showNavigationButtons = navigation.contains(ProjectKeys.NAVIGATION_BUTTONS);
 
         findViewById(R.id.buttonholder).setVisibility(showNavigationButtons ? View.VISIBLE : View.GONE);
-        findViewById(R.id.shadow_up).setVisibility(showNavigationButtons ? View.VISIBLE : View.GONE);
 
         if (showNavigationButtons) {
             updateNavigationButtonVisibility();
@@ -2010,7 +2062,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                         loadingComplete(formLoaderTask, formLoaderTask.getFormDef(), null);
                     }
                 } else {
-                    DialogUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
+                    DialogFragmentUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
                     FormLoaderTask t = formLoaderTask;
                     formLoaderTask = null;
                     t.cancel(true);
@@ -2041,11 +2093,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
           to avoid blocking the UI.
          */
         if (!mediaLoadingFragment.isMediaLoadingTaskRunning()) {
-            Fragment progressDialogFragment =
-                    getSupportFragmentManager().findFragmentByTag(ProgressDialogFragment.COLLECT_PROGRESS_DIALOG_TAG);
-            if (progressDialogFragment != null) {
-                ((DialogFragment) progressDialogFragment).dismiss();
-            }
+            DialogFragmentUtils.dismissDialog(TAG_PROGRESS_DIALOG_MEDIA_LOADING, getSupportFragmentManager());
         }
     }
 
@@ -2055,7 +2103,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             case KeyEvent.KEYCODE_BACK:
                 if (audioRecorder.isRecording() && !backgroundAudioViewModel.isBackgroundRecording()) {
                     // We want the user to stop recording before changing screens
-                    DialogUtils.showIfNotShowing(RecordingWarningDialogFragment.class, getSupportFragmentManager());
+                    DialogFragmentUtils.showIfNotShowing(RecordingWarningDialogFragment.class, getSupportFragmentManager());
                     return true;
                 }
 
@@ -2157,7 +2205,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
      */
     @Override
     public void loadingComplete(FormLoaderTask task, FormDef formDef, String warningMsg) {
-        DialogUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
+        DialogFragmentUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
 
         final FormController formController = task.getFormController();
 
@@ -2234,7 +2282,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 boolean hasUsedSavepoint = task.hasUsedSavepoint();
 
                 if (hasUsedSavepoint) {
-                    runOnUiThread(() -> showLongToast(R.string.savepoint_used));
+                    runOnUiThread(() -> showLongToast(this, R.string.savepoint_used));
                 }
 
                 if (formController.getInstanceFile() == null) {
@@ -2317,7 +2365,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             }
         } else {
             Timber.e("FormController is null");
-            showLongToast(R.string.loading_form_failed);
+            showLongToast(this, R.string.loading_form_failed);
             finish();
         }
     }
@@ -2339,7 +2387,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         onScreenRefresh();
 
         if (warningMsg != null) {
-            showLongToast(warningMsg);
+            showLongToast(this, warningMsg);
             Timber.w(warningMsg);
         }
     }
@@ -2353,7 +2401,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     }
 
     private void showFormLoadErrorAndExit(String errorMsg) {
-        DialogUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
+        DialogFragmentUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
 
         if (errorMsg != null) {
             createErrorDialog(errorMsg, true);
@@ -2411,14 +2459,14 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     @Override
     public void onSavePointError(String errorMessage) {
         if (errorMessage != null && errorMessage.trim().length() > 0) {
-            showLongToast(getString(R.string.save_point_error, errorMessage));
+            showLongToast(this, getString(R.string.save_point_error, errorMessage));
         }
     }
 
     @Override
     public void onSaveFormIndexError(String errorMessage) {
         if (errorMessage != null && errorMessage.trim().length() > 0) {
-            showLongToast(getString(R.string.save_point_error, errorMessage));
+            showLongToast(this, getString(R.string.save_point_error, errorMessage));
         }
     }
 
@@ -2525,7 +2573,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         displayUIFor(backgroundLocationViewModel.activityDisplayed());
 
         if (backgroundLocationViewModel.isBackgroundLocationPermissionsCheckNeeded()) {
-            permissionsProvider.requestLocationPermissions(this, new PermissionListener() {
+            permissionsProvider.requestEnabledLocationPermissions(this, new PermissionListener() {
                 @Override
                 public void granted() {
                     displayUIFor(backgroundLocationViewModel.locationPermissionsGranted());
@@ -2590,8 +2638,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                                 odkView.removeOnLayoutChangeListener(this);
                             }
                         });
-                    } catch (FormDesignException e) {
-                        Timber.e(e);
+                    } catch (RepeatsInFieldListException e) {
                         createErrorDialog(e.getMessage(), false);
                     } catch (Exception | Error e) {
                         Timber.e(e);
@@ -2611,7 +2658,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
      * <p>
      * The widget corresponding to the {@param lastChangedIndex} is never changed.
      */
-    private void updateFieldListQuestions(FormIndex lastChangedIndex) throws FormDesignException {
+    private void updateFieldListQuestions(FormIndex lastChangedIndex) throws RepeatsInFieldListException {
         // Save the user-visible state for all questions in this field-list
         FormEntryPrompt[] questionsBeforeSave = getFormController().getQuestionPrompts();
         List<ImmutableDisplayableQuestion> immutableQuestionsBeforeSave = new ArrayList<>();

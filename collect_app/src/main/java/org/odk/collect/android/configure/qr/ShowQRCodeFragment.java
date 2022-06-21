@@ -12,15 +12,16 @@
 
 package org.odk.collect.android.configure.qr;
 
+import static android.view.View.GONE;
+import static android.view.View.VISIBLE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PASSWORD;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_ADMIN_PW;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -28,10 +29,13 @@ import androidx.appcompat.widget.AppCompatCheckedTextView;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.odk.collect.android.R;
+import org.odk.collect.android.databinding.ShowQrcodeFragmentBinding;
 import org.odk.collect.android.injection.DaggerUtils;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.async.Scheduler;
+import org.odk.collect.settings.SettingsProvider;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,28 +43,11 @@ import java.util.Collection;
 
 import javax.inject.Inject;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
-
-import static android.view.View.GONE;
-import static android.view.View.VISIBLE;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_ADMIN_PW;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PASSWORD;
-
 public class ShowQRCodeFragment extends Fragment {
+    ShowQrcodeFragmentBinding binding;
 
     private final boolean[] checkedItems = {true, true};
     private final boolean[] passwordsSet = {true, true};
-
-    @BindView(R.id.ivQRcode)
-    ImageView ivQRCode;
-    @BindView(R.id.circularProgressBar)
-    ProgressBar progressBar;
-    @BindView(R.id.tvPasswordWarning)
-    TextView tvPasswordWarning;
-    @BindView(R.id.status)
-    LinearLayout passwordStatus;
 
     private AlertDialog dialog;
 
@@ -81,33 +68,34 @@ public class ShowQRCodeFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.show_qrcode_fragment, container, false);
-        ButterKnife.bind(this, view);
+        binding = ShowQrcodeFragmentBinding.inflate(inflater);
+        binding.tvPasswordWarning.setOnClickListener(v -> passwordWarningClicked());
+
         setHasOptionsMenu(true);
-        passwordsSet[0] = !settingsProvider.getAdminSettings().getString(KEY_ADMIN_PW).isEmpty();
-        passwordsSet[1] = !settingsProvider.getGeneralSettings().getString(KEY_PASSWORD).isEmpty();
+        passwordsSet[0] = !settingsProvider.getProtectedSettings().getString(KEY_ADMIN_PW).isEmpty();
+        passwordsSet[1] = !settingsProvider.getUnprotectedSettings().getString(KEY_PASSWORD).isEmpty();
 
         qrCodeViewModel.getBitmap().observe(this.getViewLifecycleOwner(), bitmap -> {
             if (bitmap != null) {
-                progressBar.setVisibility(GONE);
-                ivQRCode.setVisibility(VISIBLE);
-                ivQRCode.setImageBitmap(bitmap);
+                binding.circularProgressBar.setVisibility(GONE);
+                binding.ivQRcode.setVisibility(VISIBLE);
+                binding.ivQRcode.setImageBitmap(bitmap);
             } else {
-                progressBar.setVisibility(VISIBLE);
-                ivQRCode.setVisibility(GONE);
+                binding.circularProgressBar.setVisibility(VISIBLE);
+                binding.ivQRcode.setVisibility(GONE);
             }
         });
 
         qrCodeViewModel.getWarning().observe(this.getViewLifecycleOwner(), warning -> {
             if (warning != null) {
-                tvPasswordWarning.setText(warning);
-                passwordStatus.setVisibility(VISIBLE);
+                binding.tvPasswordWarning.setText(warning);
+                binding.status.setVisibility(VISIBLE);
             } else {
-                passwordStatus.setVisibility(GONE);
+                binding.status.setVisibility(GONE);
             }
         });
 
-        return view;
+        return binding.getRoot();
     }
 
     @Override
@@ -120,14 +108,13 @@ public class ShowQRCodeFragment extends Fragment {
         ).get(QRCodeViewModel.class);
     }
 
-    @OnClick(R.id.tvPasswordWarning)
-    void passwordWarningClicked() {
+    private void passwordWarningClicked() {
         if (dialog == null) {
             final String[] items = {
                     getString(R.string.admin_password),
                     getString(R.string.server_password)};
 
-            dialog = new AlertDialog.Builder(getActivity())
+            dialog = new MaterialAlertDialogBuilder(getActivity())
                     .setTitle(R.string.include_password_dialog)
                     .setMultiChoiceItems(items, checkedItems, (dialog, which, isChecked) -> checkedItems[which] = isChecked)
                     .setCancelable(false)

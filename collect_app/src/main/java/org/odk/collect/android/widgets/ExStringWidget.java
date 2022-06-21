@@ -14,11 +14,13 @@
 
 package org.odk.collect.android.widgets;
 
+import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createSimpleButton;
+import static org.odk.collect.android.injection.DaggerUtils.getComponent;
+import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
-import android.content.Intent;
 import android.text.Editable;
 import android.text.Selection;
 import android.text.TextWatcher;
@@ -36,19 +38,16 @@ import android.view.View;
 
 import org.javarosa.core.model.data.StringData;
 import org.odk.collect.android.R;
-import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.externaldata.ExternalAppsUtils;
 import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.formentry.questions.WidgetViewUtils;
-import org.odk.collect.android.utilities.ActivityAvailability;
-import org.odk.collect.android.utilities.ExternalAppIntentProvider;
-import org.odk.collect.android.utilities.ToastUtils;
 import org.odk.collect.android.widgets.interfaces.ButtonClickListener;
 import org.odk.collect.android.widgets.interfaces.WidgetDataReceiver;
+import org.odk.collect.android.widgets.utilities.StringRequester;
 import org.odk.collect.android.widgets.utilities.WaitingForDataRegistry;
 import org.odk.collect.android.utilities.Appearances;
 
-import javax.inject.Inject;
+import java.io.Serializable;
 
 import timber.log.Timber;
 
@@ -102,19 +101,17 @@ import static org.odk.collect.android.utilities.ApplicationConstants.RequestCode
  */
 @SuppressLint("ViewConstructor")
 public class ExStringWidget extends StringWidget implements WidgetDataReceiver, ButtonClickListener {
-    protected static final String DATA_NAME = "value";
     private final WaitingForDataRegistry waitingForDataRegistry;
 
     private boolean hasExApp = true;
+    private final StringRequester stringRequester;
     public View launchIntentButton;
     public TextView unitText;
 
-    @Inject
-    public ActivityAvailability activityAvailability;
-
-    public ExStringWidget(Context context, QuestionDetails questionDetails, WaitingForDataRegistry waitingForDataRegistry) {
+    public ExStringWidget(Context context, QuestionDetails questionDetails, WaitingForDataRegistry waitingForDataRegistry, StringRequester stringRequester) {
         super(context, questionDetails);
         this.waitingForDataRegistry = waitingForDataRegistry;
+        this.stringRequester = stringRequester;
         getComponent(context).inject(this);
     }
 
@@ -165,14 +162,12 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
         return v != null ? v : question ;
     }
 
-    protected void fireActivity(Intent i) throws ActivityNotFoundException {
-        i.putExtra(DATA_NAME, getFormEntryPrompt().getAnswerText());
-        try {
-            ((Activity) getContext()).startActivityForResult(i, RequestCodes.EX_STRING_CAPTURE);
-        } catch (SecurityException e) {
-            Timber.i(e);
-            ToastUtils.showLongToast(R.string.not_granted_permission);
-        }
+    protected Serializable getAnswerForIntent() {
+        return getFormEntryPrompt().getAnswerText();
+    }
+
+    protected int getRequestCode() {
+        return RequestCodes.EX_STRING_CAPTURE;
     }
 
     @Override
@@ -227,6 +222,11 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
 
     @Override
     public void onButtonClick(int buttonId) {
+        waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
+        stringRequester.launch((Activity) getContext(), getRequestCode(), getFormEntryPrompt(), getAnswerForIntent(), (String errorMsg) -> {
+            onException(errorMsg);
+            return null;
+        });
         // Brand change
         if (answerText.getText().toString().isEmpty()) {
             waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());

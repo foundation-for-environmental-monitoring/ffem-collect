@@ -1,5 +1,9 @@
 package org.odk.collect.android.configure.qr;
 
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PASSWORD;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_ADMIN_PW;
+import static java.util.Arrays.asList;
+
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
@@ -11,16 +15,12 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import org.odk.collect.android.R;
-import org.odk.collect.shared.Settings;
-import org.odk.collect.android.preferences.source.SettingsProvider;
-import org.odk.collect.android.utilities.FileUtils;
+import org.odk.collect.android.utilities.ImageFileUtils;
 import org.odk.collect.async.Scheduler;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.shared.settings.Settings;
 
 import java.util.Collection;
-
-import static java.util.Arrays.asList;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_ADMIN_PW;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PASSWORD;
 
 class QRCodeViewModel extends ViewModel {
 
@@ -70,7 +70,7 @@ class QRCodeViewModel extends ViewModel {
 
                         BitmapFactory.Options options = new BitmapFactory.Options();
                         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                        Bitmap bitmap = FileUtils.getBitmap(filePath, options);
+                        Bitmap bitmap = ImageFileUtils.getBitmap(filePath, options);
 
                         return new Pair<>(filePath, bitmap);
                     } catch (Exception ignored) {
@@ -124,8 +124,8 @@ class QRCodeViewModel extends ViewModel {
             return (T) new QRCodeViewModel(
                     qrCodeGenerator,
                     appConfigurationGenerator,
-                    settingsProvider.getGeneralSettings(),
-                    settingsProvider.getAdminSettings(),
+                    settingsProvider.getUnprotectedSettings(),
+                    settingsProvider.getProtectedSettings(),
                     scheduler
             );
         }

@@ -1,14 +1,20 @@
 package org.odk.collect.android.support.pages;
 
+import androidx.annotation.NonNull;
 import androidx.test.espresso.contrib.RecyclerViewActions;
 
 import org.odk.collect.android.R;
+import org.odk.collect.android.support.WaitFor;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.odk.collect.testshared.RecyclerViewMatcher.withRecyclerView;
+
+import java.util.concurrent.Callable;
 
 public class FormHierarchyPage extends Page<FormHierarchyPage> {
 
@@ -18,9 +24,18 @@ public class FormHierarchyPage extends Page<FormHierarchyPage> {
         this.formName = formName;
     }
 
+    @NonNull
     @Override
     public FormHierarchyPage assertOnPage() {
+        // Make sure we wait for loading to finish
+        WaitFor.waitFor((Callable<Void>) () -> {
+            assertTextDoesNotExist(R.string.loading_form);
+            return null;
+        });
+
         assertToolbarTitle(formName);
+        assertText(R.string.jump_to_beginning);
+        assertText(R.string.jump_to_end);
         return this;
     }
 
@@ -41,13 +56,25 @@ public class FormHierarchyPage extends Page<FormHierarchyPage> {
 
     public FormHierarchyPage deleteGroup() {
         onView(withId(R.id.menu_delete_child)).perform(click());
-        onView(withText(R.string.delete_repeat)).perform(click());
-        return this;
+        return clickOnButtonInDialog(R.string.delete_repeat, this);
     }
 
     public FormEndPage clickJumpEndButton() {
         onView(withId(R.id.jumpEndButton)).perform(click());
         return new FormEndPage(formName).assertOnPage();
+    }
+
+    public FormHierarchyPage assertHierarchyItem(int position, String primaryText, String secondaryText) {
+        onView(withRecyclerView(R.id.list)
+                .atPositionOnView(position, R.id.primary_text))
+                .check(matches(withText(primaryText)));
+
+        if (secondaryText != null) {
+            onView(withRecyclerView(R.id.list)
+                    .atPositionOnView(position, R.id.secondary_text))
+                    .check(matches(withText(secondaryText)));
+        }
+        return this;
     }
 
     public FormEntryPage clickOnQuestion(String questionLabel) {

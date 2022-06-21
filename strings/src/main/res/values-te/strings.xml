@@ -158,6 +158,7 @@
   <!--Error message displayed when copying media from a temporary directory fails-->
   <!--Text displayed in the audio bar when background audio recording is explicitly disabled from the options menu. Should be as short as possible. The inserted string is ⋮ which indicates the options menu.-->
   <!--Error displayed when opened filled form has been deleted on disk-->
+  <!--Error displayed when something bad happens during updating widgets in a field-list group-->
   <!--##############################################
     # FORM FEATURES
     ##############################################-->
@@ -186,7 +187,6 @@
   <string name="capture_image">ఫోటో తియ్యి</string>
   <string name="choose_image">ఫోటో ని ఎంచుకోండి</string>
   <string name="selected_invalid_image">ఎంచుకున్న ఫైల్ చెల్లుబాటు అయ్యే చిత్రం కాదు</string>
-  <string name="view_image">ఫోటో ని చూడండి </string>
   <string name="take_picture_instruction">ఫోటో తీయడానికి స్క్రీన్ పైన నొక్కండి</string>
   <string name="error_front_camera_unavailable">ముందు వైపు కెమెరా ఈ పరికరంలో లేదు</string>
   <string name="camera_error">ఈ పరికరం కెమెరా2 API కి మద్దతు ఇవ్వదు.</string>
@@ -201,7 +201,6 @@
   <string name="set_color">రంగును సెట్ చేయండి</string>
   <string name="capture_video">వీడియో రికార్డు చెయ్యి </string>
   <string name="choose_video">వీడియోను ఎంచుకోండి</string>
-  <string name="view_video">వీడియోని చూడండి</string>
   <string name="start_video_capture_instruction">రికార్డింగ్ ప్రారంభించడానికి స్క్రీన్ పైన నొక్కండి</string>
   <string name="stop_video_capture_instruction">రికార్డింగ్ ప్రారంభమైంది. ఆపడానికి మళ్ళీ నొక్కండి</string>
   <string name="play_video">వీడియో ప్లే చెయ్యి</string>
@@ -335,6 +334,7 @@
   <string name="reason_for_changes_description">ఈ ఫారమ్‌లో మార్పులకు కారణాన్ని మీరు వివరించాలి</string>
   <!--Action to save the contents of a full screen dialog-->
   <string name="save">సేవ్ చేయండి</string>
+  <!--Button text to select a place from a list presented on a map-->
   <!--##############################################
     # GEO
     ##############################################-->
@@ -349,7 +349,6 @@
   <string name="openmap_cartodb_darkmatter">కార్టోడిబి డార్క్ మేటర్</string>
   <string name="basemap">బేస్ మ్యాప్</string>
   <string name="basemap_source">ఆధారం</string>
-  <string name="basemap_source_unavailable">క్షమించండి, %s ఈ పరికరంలో బేస్‌మ్యాప్‌లు అందుబాటులో లేవు. దయచేసి సాధారణ సెట్టింగులలో మరొక బేస్‌మ్యాప్‌ ఎంచుకోండి &amp; gt; మ్యాప్స్.</string>
   <string name="map_style_label">%s మ్యాప్ శైలి</string>
   <string name="streets">స్ట్రీట్స్</string>
   <string name="terrain">భుభాగము</string>
@@ -363,19 +362,15 @@
   <string name="carto_map_style_positron">Positron</string>
   <string name="carto_map_style_dark_matter">Dark Matter</string>
   <string name="reference_layer">రిఫరెన్స్ లేయర్</string>
-  <string name="layer_data_caption_none">%1$sలో %2$sబేస్‌మ్యాప్‌ చేత మద్దతిచ్చే లేయర్ ఫైల్స్ లేవు.</string>
-  <string name="layer_data_caption">బేస్‌మ్యాప్‌ %2$s చేత మద్దతిచ్చే %1$sలోని అన్ని లేయర్ ఫైల్స్ పైన ఉన్నాయి</string>
   <string name="layer_data_file">లేయర్ డేటా ఫైల్ </string>
   <string name="view_change_location">లొకేషన్ చూడండి లేదా మార్చండి</string>
   <string name="change_location">లొకేషన్ మార్చండి</string>
   <string name="record_geopoint">ఒక పాయింట్ రికార్డ్ చేయండి</string>
   <string name="location_accuracy">%1$s ఖచ్చితత్వం</string>
   <string name="location_provider">%s ప్రదేశ అనుమతులు</string>
-  <string name="getting_location">లొకేషన్ లోడ్ అవుతోంది</string>
   <string name="get_location">లొకేషన్ రికార్డు చెయ్యండి </string>
   <string name="provider_disabled_error">క్షమించండి, లొకేషన్ ప్రొవైడర్లు డిసేబుల్ చెయ్యబడ్డాయి!</string>
   <string name="gps_result">అక్షాంశం: %1$s\n రేఖాంశం:%2$s \n ఎత్తు: %3$sm\n ఖచ్చితత్వం: %4$sm</string>
-  <string name="location_metadata">అందుబాటులో ఉన్న ఉపగ్రహాలు: %1$d/ 24 \n\n ముగిసిన సమయం:%2$s</string>
   <string name="google_play_services_not_available">ఈ ఫారం మీ స్థానాన్ని ట్రాక్ చేయాలనుకుంటుంది, కానీ గూగుల్ ప్లే సేవలు అందుబాటులో లేవు.</string>
   <string name="location_providers_disabled_dialog_message">ఈ ఫారం మీ స్థానాన్ని ట్రాక్ చేయాలనుకుంటుంది కాని స్థాన ప్రొవైడర్లు నిలిపివేయబడ్డారు. దయచేసి Android సెట్టింగ్‌లలో ప్రారంభించండి.</string>
   <!--Action to go to Android settings. Displayed when location providers are disabled.-->
@@ -384,11 +379,14 @@
   <string name="track_location">మీ ప్రదేశాన్ని ట్రాక్ చేయండి</string>
   <string name="background_location_disabled">ఈ ఫారం మీ స్థానాన్ని ట్రాక్ చేయాలనుకుంటుంది కాని ట్రాకింగ్ నిలిపివేయబడింది. దయచేసి పై మెను %1$sలో ప్రారంభించండి.</string>
   <string name="background_location_enabled">ఈ ఫారం మీ స్థానాన్ని ట్రాక్ చేస్తుంది. పై మెను%1$sలో మీరు ట్రాకింగ్‌ను నిలిపివేయవచ్చు.</string>
-  <string name="save_point">జియోపాయింట్‌ను సేవ్ చేయండి</string>
   <string name="get_point">జియోపాయింట్ ప్రారంభించండి</string>
   <string name="geopoint_view_read_only">జియోపాయింట్ చూడండి</string>
   <string name="get_shape">జియోషాప్ ప్రారంభించండి</string>
   <string name="get_trace">జియోట్రేస్ ప్రారంభించండి</string>
+  <!--%1$s is the time taken so far in hh:mm:ss-->
+  <!--%1$s is the accuracy required for a point to be automatically saved-->
+  <!--%1$s is the number of satellites being used to get location-->
+  <!--The accuracy of a location fix in meters-->
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in W 18°48'8"-->
   <string name="west">పశ్చిమం %1$s%2$s%3$s</string>
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in E 18°48'8"-->
@@ -445,6 +443,7 @@
   <string name="view_data">సేవ్ చెయ్యబడిన ఫారంలు చూడండి</string>
   <!--Name for the location tracking notifications. Will be seen in Android settings.-->
   <!--Title for notification that lets user know their location is currently being tracked-->
+  <!--Text of button user can press to get help when setting up Reference Layers-->
   <!--##############################################
     # SEND FINALIZED FORM
     ##############################################-->
@@ -464,9 +463,6 @@
   <string name="media_upload_error">ఉనికిలో లేని మీడియా ఫైల్‌ను అప్‌లోడ్ చేయడంలో విఫలమైంది:%1$s</string>
   <string name="send_in_progress">బ్యాక్ గ్రౌండ్ లో సెండ్ జరుగుతోంది , దయచేసి కాసేపట్లో మళ్ళీ ప్రయత్నించండి</string>
   <string name="odk_permissions_fail">ODK ఆటోమాటిక్ గా పంపే అనుమతి లేదు, దయచేసి మీరు అవసరమైన అన్ని అనుమతులను మంజూరు చేశారని నిర్ధారించుకోండి</string>
-  <string name="odk_auto_note">ODK ఫలితాలను ఆటోమాటిక్ గా పంపండి</string>
-  <string name="odk_auto_download_notification_title">ODK ఆటోమాటిక్ డౌన్‌లోడ్ ఫలితాలు</string>
-  <string name="notification_error">నోటిఫికేషన్ ను ప్రదర్శించడంలో ఎర్రర్ ఏర్పడింది</string>
   <!--##############################################
     # GET BLANK FORM
     ##############################################-->
@@ -481,8 +477,19 @@
   <string name="newer_version_of_a_form_info">ఇది మీ వద్ద ఉన్న ఫారమ్‌కు నవీకరణ</string>
   <string name="form_update_error">ఫారం నవీకరణ విఫలమైంది</string>
   <string name="form_update_succeeded">ఫారం నవీకరణ విజయవంతమైంది</string>
-  <string name="failure">వైఫల్యం</string>
   <string name="load_remote_form_error">ఫారం జాబితా విఫలమైంది</string>
+  <!--Part of form download dialog. Clicking it displays additional information about a form that failed-->
+  <!--##############################################
+    # GET BLANK FORM - ERROR MESSAGES
+    ##############################################-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
   <!--##############################################
     # DELETE SAVED FORM
     ##############################################-->
@@ -500,7 +507,7 @@
   <string name="file_deleted_ok">%sఫారం(లు) విజయవంతంగా తొలగించబడ్డాయి!</string>
   <string name="file_delete_in_progress">క్షమించండి, ఫారం తొలగింపు చర్య ఇప్పటికే పురోగతిలో ఉంది!</string>
   <!--##############################################
-    # GENERAL SETTINGS
+    # UNPROTECTED SETTINGS
     ##############################################-->
   <!--Title of a settings section-->
   <string name="server_settings_title">సర్వర్</string>
@@ -566,13 +573,6 @@
   <string name="form_forward">తరువాత</string>
   <!--Text for navigation button showed at the bottom of a form that's being filled. Try to use a short word common for navigation.-->
   <string name="form_backward">వెనుకకు </string>
-  <string name="show_splash_title">స్ప్లాష్ స్క్రీన్</string>
-  <string name="show_splash_summary">అప్లికేషన్ ప్రారంభమైనప్పుడు చూపుతుంది</string>
-  <string name="splash_path">ఎంచుకున్న స్ప్లాష్ చిత్రం</string>
-  <string name="default_splash_path">ఓ డీ కే డిఫాల్ట్</string>
-  <string name="select_another_image">మరొక ఫోటో ని ఎంచుకోండి</string>
-  <string name="use_odk_default">డిఫాల్ట్ చిత్రాన్ని ఉపయోగించండి</string>
-  <string name="change_splash_path">ఫోటో ని మార్చండి</string>
   <!--Heading for the settings category about updating blank forms-->
   <string name="form_update_category">ఫారం నవీకరణ</string>
   <!--Name of the setting that defines how blank forms are updated from the server.-->
@@ -647,7 +647,7 @@
   <!--Label for an item displayed in the project settings menu to unlock settings-->
   <!--Label for an item displayed in the project settings menu to indicate that settings are unlocked-->
   <!--##############################################
-     # ADMIN SETTINGS
+     # PROTECTED SETTINGS
      ##############################################-->
   <string name="enter_new_password">క్రొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి</string>
   <string name="admin_password">అడ్మిన్ పాస్‌వర్డ్‌</string>
@@ -658,7 +658,6 @@
   <string name="change_admin_password">అడ్మిన్ పాస్‌వర్డ్‌ను మార్చండి</string>
   <string name="show_password">పాస్ వర్డ్ చూపించు </string>
   <string name="found_in_main">ప్రధాన మెనూ నుండి దాచడానికి ఎంపిక చేయకండి</string>
-  <string name="found_in_settings">సాధారణ సెట్టింగ్‌ల నుండి దాచడానికి సెలెక్ట్  చేయవద్దు</string>
   <string name="form_entry">ఫారం ఎంట్రీ నుండి దాచడానికి ఎంపిక చేయవద్దు</string>
   <string name="reset_project_settings_title">రీసెట్</string>
   <string name="select_all">అన్నీ ఎంపిక చేసుకొండి</string>
@@ -689,7 +688,7 @@
   <string name="no">లేదు</string>
   <string name="moving_backwards_enabled_title">వెనుకకు వెళ్ళటం ఆప్షన్ ప్రారంభించబడింది</string>
   <string name="moving_backwards_enabled_message">మీరు ఈ క్రింది సెట్టింగులను సమీక్షించాలనుకోవచ్చు: \n\n\u2022 సేవ్ చేసిన ఫారమ్‌ను సవరించండి \n\u2022 ఫారమ్‌ను సేవ్ చేయండి \n\u2022 ప్రాంప్ట్‌కు వెళ్లండి \n\u2022 పరిమితి ప్రాసెసింగ్</string>
-  <!--Admin setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
+  <!--Protected setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
   <string name="save_mid">ఫారమ్ ను సేవ్ చెయ్యి </string>
   <!--##############################################
      # GOOGLE DRIVE, GOOGLE SHEETS
@@ -705,7 +704,6 @@
   <string name="reading_files">ఫైళ్ళను చదవడం జరుగుతున్నది</string>
   <string name="drive_get_file">గెట్టింగ్ %1$sమరియు మీడియా ఫైల్స్.</string>
   <string name="no_google_account"> గూగుల్ ఖాతా ఎంచుకోబడలేదు</string>
-  <string name="google_set_account">మీరు గూగుల్ షీట్లను మీ సర్వర్‌గా ఎంచుకున్నారు, దయచేసి కొనసాగడానికి ముందు సాధారణ సెట్టింగ్‌లలో సంబంధిత గూగుల్ అకౌంట్ ను ఎంచుకోండి</string>
   <string name="google_search_browse">ఫారమ్‌ల కోసం శోధించండి. లేదా బ్రౌజ్ చేయడానికి దిగువ \'మై డ్రైవ్\' ఎంచుకోండి.</string>
   <string name="invalid_sheet_id">చెల్లని షీట్ ఐడి:%1$s</string>
   <string name="missing_submission_url">URL సబ్మిషన్  మర్చిపొయారు</string>
@@ -748,7 +746,6 @@
   <string name="generate">రూపొందించండి</string>
   <string name="invalid_qrcode">QR కోడ్‌లో చెల్లుబాటు అయ్యే సెట్టింగ్‌లు లేవు</string>
   <string name="qr_code_not_found">ఎంచుకున్న ఫోటో లో QR కోడ్ కనపడటం లేదు</string>
-  <string name="corrupt_imported_preferences_error">ప్రస్తుత సెట్టింగులు పాడైపోయాయి. అడ్మిన్ సెట్టింగ్‌ల నుండి, సెట్టింగ్‌లను రీసెట్ చేయండి లేదా పని చేసే వాటిని దిగుమతి చేయండి.</string>
   <!--##############################################
      # MISC
      ##############################################-->
@@ -762,7 +759,6 @@
   <string name="canceling">రద్దు చేయబడుతుంది </string>
   <string name="notification_channel_name">సాధారణ నోటిఫికేషన్‌లు</string>
   <string name="success">సక్సెస్ </string>
-  <string name="failures">వైఫల్యాలు</string>
   <string name="error_occured">ఎర్రర్ వచ్చింది</string>
   <string name="please_wait">దయచేసి కొన్ని క్షణాలు వేచి ఉండండి.</string>
   <string name="please_wait_long">దయచేసి వేచి ఉండండి. దీనికి కొన్ని నిమిషాలు పట్టవచ్చు.</string>
@@ -779,6 +775,9 @@
   <!--Detail text of the dialog shown when attempting to create a project with connection settings that match an existing project-->
   <!--Button text for adding a duplicate project-->
   <!--Buton text for switching to an existing project-->
+  <!--Toast text shown when the current project is changed-->
+  <!--Description for screen readers of which project is in use. This is part of the project selection dialog-->
+  <!--Description for screen readers of the action to switch to a different existing project. This is part of the project selection dialog-->
   <string name="delete_project_yes">అవును</string>
   <string name="delete_project_no">లేదు</string>
   <!--##############################################
@@ -793,4 +792,11 @@
   <!--Immediately followed by "Try Collect" which is a link to create a demo project-->
   <!--Preceded by "Don't have a project yet?" question-->
   <!--Error shown when a user tries to open a form that's in a different project-->
+  <!--Error shown when a user tries to open a form when there are no projects-->
+  <!--##############################################
+    # Errors
+    ##############################################-->
+  <!--##############################################
+    # Permissions
+    ##############################################-->
 </resources>

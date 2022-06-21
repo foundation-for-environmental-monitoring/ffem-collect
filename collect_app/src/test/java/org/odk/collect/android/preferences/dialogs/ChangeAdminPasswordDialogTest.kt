@@ -12,19 +12,21 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers
 import org.hamcrest.Matchers.`is`
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
+import org.odk.collect.android.R
 import org.odk.collect.android.injection.config.AppDependencyModule
 import org.odk.collect.android.preferences.ProjectPreferencesViewModel
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.support.CollectHelpers
-import org.odk.collect.android.support.InMemSettingsProvider
 import org.odk.collect.android.utilities.AdminPasswordProvider
-import org.odk.collect.fragmentstest.DialogFragmentTest
+import org.odk.collect.fragmentstest.FragmentScenarioLauncherRule
+import org.odk.collect.settings.InMemSettingsProvider
+import org.odk.collect.settings.SettingsProvider
+import org.odk.collect.settings.keys.ProtectedProjectKeys
 import org.odk.collect.testshared.RobolectricHelpers
 import javax.inject.Inject
 
@@ -37,6 +39,10 @@ class ChangeAdminPasswordDialogTest {
     @Inject
     lateinit var factory: ProjectPreferencesViewModel.Factory
 
+    @get:Rule
+    val launcherRule =
+        FragmentScenarioLauncherRule(defaultThemeResId = R.style.Theme_MaterialComponents)
+
     @Before
     fun setup() {
         CollectHelpers.overrideAppDependencyModule(object : AppDependencyModule() {
@@ -46,7 +52,7 @@ class ChangeAdminPasswordDialogTest {
 
             override fun providesProjectPreferencesViewModel(adminPasswordProvider: AdminPasswordProvider): ProjectPreferencesViewModel.Factory {
                 return object : ProjectPreferencesViewModel.Factory(adminPasswordProvider) {
-                    override fun <T : ViewModel?> create(modelClass: Class<T>): T {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
                         return projectPreferencesViewModel as T
                     }
                 }
@@ -56,7 +62,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `The dialog should be dismissed after clicking on a device back button`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             assertThat(it.dialog!!.isShowing, `is`(true))
             Espresso.onView(ViewMatchers.isRoot()).perform(ViewActions.pressBack())
@@ -66,7 +72,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `The dialog should be dismissed after clicking on 'OK'`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             assertThat(it.dialog!!.isShowing, `is`(true))
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -77,7 +83,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `The dialog should be dismissed after clicking on 'CANCEL'`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             assertThat(it.dialog!!.isShowing, Matchers.`is`(true))
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
@@ -88,31 +94,31 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `Setting password and accepting updates the password in settings`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
-            settingsProvider.getAdminSettings().save(ProtectedProjectKeys.KEY_ADMIN_PW, "")
+            settingsProvider.getProtectedSettings().save(ProtectedProjectKeys.KEY_ADMIN_PW, "")
             it.binding.pwdField.setText("password")
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             RobolectricHelpers.runLooper()
-            assertThat(settingsProvider.getAdminSettings().getString(ProtectedProjectKeys.KEY_ADMIN_PW), `is`("password"))
+            assertThat(settingsProvider.getProtectedSettings().getString(ProtectedProjectKeys.KEY_ADMIN_PW), `is`("password"))
         }
     }
 
     @Test
     fun `Setting password and canceling does not update the password in settings`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
-            settingsProvider.getAdminSettings().save(ProtectedProjectKeys.KEY_ADMIN_PW, "")
+            settingsProvider.getProtectedSettings().save(ProtectedProjectKeys.KEY_ADMIN_PW, "")
             it.binding.pwdField.setText("password")
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
             RobolectricHelpers.runLooper()
-            assertThat(settingsProvider.getAdminSettings().getString(ProtectedProjectKeys.KEY_ADMIN_PW), `is`(""))
+            assertThat(settingsProvider.getProtectedSettings().getString(ProtectedProjectKeys.KEY_ADMIN_PW), `is`(""))
         }
     }
 
     @Test
     fun `Setting password sets Unlocked state in view model`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             it.binding.pwdField.setText("password")
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -124,7 +130,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `Removing password sets NotProtected state in view model`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             it.binding.pwdField.setText("")
             (it.dialog as AlertDialog?)!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -136,7 +142,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `When screen is rotated password and checkbox value is retained`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             it.binding.pwdField.setText("password")
             it.binding.checkBox2.performClick()
@@ -148,7 +154,7 @@ class ChangeAdminPasswordDialogTest {
 
     @Test
     fun `'Show password' displays and hides password`() {
-        val scenario = DialogFragmentTest.launchDialogFragment(ChangeAdminPasswordDialog::class.java)
+        val scenario = launcherRule.launch(ChangeAdminPasswordDialog::class.java)
         scenario.onFragment {
             it.binding.checkBox2.performClick()
             assertThat(it.binding.pwdField.inputType, `is`(InputType.TYPE_TEXT_VARIATION_PASSWORD))

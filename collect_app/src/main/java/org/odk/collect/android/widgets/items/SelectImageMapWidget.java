@@ -19,7 +19,6 @@ package org.odk.collect.android.widgets.items;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.text.Html;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
@@ -36,6 +35,7 @@ import org.odk.collect.android.R;
 import org.odk.collect.android.databinding.SelectImageMapWidgetAnswerBinding;
 import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.utilities.HtmlUtils;
+import org.odk.collect.android.widgets.QuestionWidget;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -61,7 +61,7 @@ import timber.log.Timber;
  * A base widget class which is responsible for sharing the code used by image map select widgets like
  * {@link SelectOneImageMapWidget} and {@link SelectMultiImageMapWidget}.
  */
-public abstract class SelectImageMapWidget extends ItemsWidget {
+public abstract class SelectImageMapWidget extends QuestionWidget {
     private static final String WEB_VIEW_CONTENT =
             "<!DOCTYPE html> <html>\n" +
                     "    <body>\n" +
@@ -74,8 +74,11 @@ public abstract class SelectImageMapWidget extends ItemsWidget {
     private String imageMapFilePath;
     SelectImageMapWidgetAnswerBinding binding;
 
+    final List<SelectChoice> items;
+
     public SelectImageMapWidget(Context context, QuestionDetails prompt) {
         super(context, prompt);
+        items = ItemsWidgetUtils.loadItemsAndHandleErrors(this, questionDetails.getPrompt());
 
         isSingleSelect = this instanceof SelectOneImageMapWidget;
 
@@ -254,9 +257,8 @@ public abstract class SelectImageMapWidget extends ItemsWidget {
                     .append(getContext().getString(R.string.selected))
                     .append("</b> ");
             for (Selection selection : selections) {
-                String choiceName = getFormEntryPrompt().getSelectChoiceText(selection.choice);
-                CharSequence choiceDisplayName = HtmlUtils.textToHtml(choiceName);
-                stringBuilder.append(choiceDisplayName);
+                String answer = getFormEntryPrompt().getSelectChoiceText(selection.choice);
+                stringBuilder.append(answer);
                 if (selections.indexOf(selection) < selections.size() - 1) {
                     stringBuilder.append(", ");
                 }
@@ -264,7 +266,7 @@ public abstract class SelectImageMapWidget extends ItemsWidget {
         }
 
         ((Activity) getContext()).runOnUiThread(() ->
-                binding.selectedElements.setText(Html.fromHtml(stringBuilder.toString())));
+                binding.selectedElements.setText(HtmlUtils.textToHtml(stringBuilder.toString())));
     }
 
     protected abstract void highlightSelections(WebView view);

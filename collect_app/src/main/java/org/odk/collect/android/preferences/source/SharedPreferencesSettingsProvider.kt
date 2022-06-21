@@ -1,10 +1,10 @@
 package org.odk.collect.android.preferences.source
 
 import android.content.Context
-import org.odk.collect.android.preferences.keys.MetaKeys
-import org.odk.collect.android.preferences.keys.ProjectKeys
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys
-import org.odk.collect.shared.Settings
+import org.odk.collect.android.preferences.Defaults
+import org.odk.collect.settings.SettingsProvider
+import org.odk.collect.settings.keys.MetaKeys
+import org.odk.collect.shared.settings.Settings
 import javax.inject.Singleton
 
 @Singleton
@@ -16,19 +16,19 @@ class SharedPreferencesSettingsProvider(private val context: Context) : Settings
         SharedPreferencesSettings(getSharedPrefs(META_SETTINGS_NAME))
     }
 
-    override fun getGeneralSettings(projectId: String?): Settings {
+    override fun getUnprotectedSettings(projectId: String?): Settings {
         val settingsId = getSettingsId(GENERAL_SETTINGS_NAME, projectId)
 
         return settings.getOrPut(settingsId) {
-            SharedPreferencesSettings(getSharedPrefs(settingsId), ProjectKeys.defaults)
+            SharedPreferencesSettings(getSharedPrefs(settingsId), Defaults.unprotected)
         }
     }
 
-    override fun getAdminSettings(projectId: String?): Settings {
+    override fun getProtectedSettings(projectId: String?): Settings {
         val settingsId = getSettingsId(ADMIN_SETTINGS_NAME, projectId)
 
         return settings.getOrPut(settingsId) {
-            SharedPreferencesSettings(getSharedPrefs(settingsId), ProtectedProjectKeys.defaults)
+            SharedPreferencesSettings(getSharedPrefs(settingsId), Defaults.protected)
         }
     }
 

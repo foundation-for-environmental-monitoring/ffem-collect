@@ -1,11 +1,19 @@
 package org.odk.collect.android.regression;
 
-import android.Manifest;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static junit.framework.TestCase.assertNotSame;
+import static org.odk.collect.android.support.matchers.DrawableMatcher.withImageDrawable;
+import static org.odk.collect.testshared.RecyclerViewMatcher.withRecyclerView;
+import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
+
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.rule.GrantPermissionRule;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -16,28 +24,19 @@ import org.odk.collect.android.activities.FormEntryActivity;
 import org.odk.collect.android.storage.StoragePathProvider;
 import org.odk.collect.android.storage.StorageSubdirectory;
 import org.odk.collect.android.support.ActivityHelpers;
-import org.odk.collect.android.support.CollectTestRule;
-import org.odk.collect.android.support.ResetStateRule;
+import org.odk.collect.android.support.pages.AddNewRepeatDialog;
+import org.odk.collect.android.support.rules.CollectTestRule;
+import org.odk.collect.android.support.rules.TestRuleChain;
 import org.odk.collect.android.support.pages.BlankFormSearchPage;
 import org.odk.collect.android.support.pages.ExitFormDialog;
 import org.odk.collect.android.support.pages.FillBlankFormPage;
 import org.odk.collect.android.support.pages.FormEndPage;
 import org.odk.collect.android.support.pages.FormEntryPage;
-import org.odk.collect.android.support.pages.ProjectSettingsPage;
 import org.odk.collect.android.support.pages.MainMenuPage;
+import org.odk.collect.android.support.pages.ProjectSettingsPage;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.Espresso.pressBack;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
-import static androidx.test.espresso.matcher.ViewMatchers.withText;
-import static java.util.Arrays.asList;
-import static java.util.Collections.singletonList;
-import static junit.framework.TestCase.assertNotSame;
-import static org.odk.collect.android.support.matchers.DrawableMatcher.withImageDrawable;
-import static org.odk.collect.android.support.matchers.RecyclerViewMatcher.withRecyclerView;
 
 //Issue NODK-244
 @RunWith(AndroidJUnit4.class)
@@ -46,16 +45,14 @@ public class FillBlankFormTest {
     public CollectTestRule rule = new CollectTestRule();
 
     @Rule
-    public RuleChain copyFormChain = RuleChain
-            .outerRule(GrantPermissionRule.grant(Manifest.permission.READ_PHONE_STATE))
-            .around(new ResetStateRule())
+    public RuleChain copyFormChain = TestRuleChain.chain()
             .around(rule);
 
     @Test
     public void subtext_ShouldDisplayAdditionalInformation() {
         //TestCase2
         rule.startAtMainMenu()
-                .copyForm("All_widgets.xml")
+                .copyForm("all-widgets.xml")
                 .clickFillBlankForm()
                 .checkIsFormSubtextDisplayed();
 
@@ -65,7 +62,7 @@ public class FillBlankFormTest {
     public void exitDialog_ShouldDisplaySaveAndIgnoreOptions() {
         //TestCase6 , TestCase9
         rule.startAtMainMenu()
-                .copyForm("All_widgets.xml")
+                .copyForm("all-widgets.xml")
                 .startBlankForm("All widgets")
                 .pressBack(new ExitFormDialog("All widgets"))
                 .assertText(R.string.keep_changes)
@@ -90,7 +87,7 @@ public class FillBlankFormTest {
     public void navigationButtons_ShouldBeVisibleWhenAreSetInTheMiddleOfForm() {
         //TestCase16
         rule.startAtMainMenu()
-                .copyForm("All_widgets.xml")
+                .copyForm("all-widgets.xml")
                 .startBlankForm("All widgets")
                 .swipeToNextQuestion("String widget")
                 .clickOptionsIcon()
@@ -148,8 +145,8 @@ public class FillBlankFormTest {
     public void sortByDialog_ShouldBeTranslatedAndDisplayProperIcons() {
         //TestCase37
         rule.startAtMainMenu()
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .clickOnUserInterface()
                 .clickOnLanguage()
                 .clickOnSelectedLanguage("Deutsch")
@@ -192,8 +189,8 @@ public class FillBlankFormTest {
         pressBack();
 
         new MainMenuPage()
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .clickOnUserInterface()
                 .clickOnLanguage()
                 .clickOnSelectedLanguage("English");
@@ -336,7 +333,7 @@ public class FillBlankFormTest {
         for (int i = 1; i <= 3; i++) {
             FormEntryPage formEntryPage = new MainMenuPage().startBlankForm("random");
             firstQuestionAnswers.add(getQuestionText());
-            formEntryPage.swipeToNextQuestion();
+            formEntryPage.swipeToNextQuestion("Your random once value:");
             secondQuestionAnswers.add(getQuestionText());
             formEntryPage.swipeToEndScreen().clickSaveAndExit();
         }
@@ -354,7 +351,7 @@ public class FillBlankFormTest {
         for (int i = 1; i <= 3; i++) {
             FormEntryPage formEntryPage = new MainMenuPage().startBlankForm("random test");
             formEntryPage.inputText("3");
-            formEntryPage.swipeToNextQuestion();
+            formEntryPage.swipeToNextQuestion("Your random number was");
             firstQuestionAnswers.add(getQuestionText());
             formEntryPage.swipeToEndScreen().clickSaveAndExit();
         }
@@ -595,7 +592,7 @@ public class FillBlankFormTest {
     }
 
     @Test
-    public void missingFileMessage_shouldBeDisplayedIfExternalFIleIsMissing() {
+    public void missingFileMessage_shouldBeDisplayedIfExternalFileIsMissing() {
         String formsDirPath = new StoragePathProvider().getOdkDirPath(StorageSubdirectory.FORMS);
 
         //TestCase55
@@ -610,11 +607,10 @@ public class FillBlankFormTest {
                 .copyForm("select_one_external.xml")
                 .startBlankForm("cascading select test")
                 .clickOnText("Texas")
-                .swipeToNextQuestion()
+                .swipeToNextQuestion("county")
                 .assertText("File: " + formsDirPath + "/select_one_external-media/itemsets.csv is missing.")
-                .swipeToNextQuestion()
+                .swipeToNextQuestion("city")
                 .assertText("File: " + formsDirPath + "/select_one_external-media/itemsets.csv is missing.")
-                .swipeToNextQuestion(3)
                 .swipeToEndScreen()
                 .clickSaveAndExit()
 
@@ -633,7 +629,7 @@ public class FillBlankFormTest {
     public void changedName_shouldNotDisappearAfterScreenRotation() {
         //TestCase13
         rule.startAtMainMenu()
-                .copyForm("All_widgets.xml")
+                .copyForm("all-widgets.xml")
                 .startBlankForm("All widgets")
                 .clickGoToArrow()
                 .clickJumpEndButton()
@@ -652,24 +648,24 @@ public class FillBlankFormTest {
         rule.startAtMainMenu()
                 .copyForm("nested-repeats-complex.xml")
                 .startBlankForm("nested-repeats-complex")
-                .swipeToNextQuestion()
-                .swipeToNextQuestion()
-                .clickOnAddGroup()
+                .swipeToNextQuestion("You will now be asked questions about your friends. When you see a dialog, tap \"Add\" until you have added all your friends.")
+                .swipeToNextQuestionWithRepeatGroup("Friends")
+                .clickOnAdd(new FormEntryPage("nested-repeats-complex"))
                 .inputText("La")
-                .swipeToNextQuestion()
-                .swipeToNextQuestion()
-                .clickOnAddGroup()
+                .swipeToNextQuestion("You will now be asked questions about La's pets. When you see a dialog, tap \"Add\" until you have added all of La's pets.")
+                .swipeToNextQuestionWithRepeatGroup("Pets")
+                .clickOnAdd(new FormEntryPage("nested-repeats-complex"))
                 .inputText("Le")
-                .swipeToNextQuestion()
-                .clickOnAddGroup()
+                .swipeToNextQuestionWithRepeatGroup("Pets")
+                .clickOnAdd(new FormEntryPage("nested-repeats-complex"))
                 .inputText("Be")
-                .swipeToNextQuestion()
-                .clickOnDoNotAddGroup()
-                .clickOnDoNotAddGroup()
-                .clickOnAddGroup()
+                .swipeToNextQuestionWithRepeatGroup("Pets")
+                .clickOnDoNotAdd(new AddNewRepeatDialog("Friends"))
+                .clickOnDoNotAdd(new AddNewRepeatDialog("Enemies"))
+                .clickOnAdd(new FormEntryPage("nested-repeats-complex"))
                 .inputText("Bu")
-                .swipeToNextQuestion()
-                .clickOnDoNotAddGroup()
+                .swipeToNextQuestionWithRepeatGroup("Enemies")
+                .clickOnDoNotAdd(new FormEndPage("nested-repeats-complex"))
                 .clickGoToArrow()
                 .clickOnText("Friends")
                 .checkListSizeInHierarchy(1)

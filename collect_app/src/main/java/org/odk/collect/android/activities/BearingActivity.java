@@ -16,7 +16,6 @@ package org.odk.collect.android.activities;
 
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -24,6 +23,8 @@ import android.hardware.SensorManager;
 import android.os.Bundle;
 
 import org.odk.collect.android.R;
+import org.odk.collect.android.views.DayNightProgressDialog;
+import org.odk.collect.externalapp.ExternalAppUtils;
 
 import java.util.Locale;
 
@@ -77,7 +78,7 @@ public class BearingActivity extends CollectAbstractActivity implements SensorEv
      */
     private void setupBearingDialog() {
         // dialog displayed while fetching bearing
-        bearingDialog = new ProgressDialog(this);
+        bearingDialog = new DayNightProgressDialog(this);
         DialogInterface.OnClickListener geopointButtonListener =
                 new DialogInterface.OnClickListener() {
                     @Override
@@ -97,7 +98,6 @@ public class BearingActivity extends CollectAbstractActivity implements SensorEv
         // back button doesn't cancel
         bearingDialog.setCancelable(false);
         bearingDialog.setIndeterminate(true);
-        bearingDialog.setIcon(android.R.drawable.ic_dialog_info);
         bearingDialog.setTitle(getString(R.string.getting_bearing));
         bearingDialog.setMessage(getString(R.string.please_wait_long));
         bearingDialog.setButton(DialogInterface.BUTTON_POSITIVE,
@@ -110,12 +110,10 @@ public class BearingActivity extends CollectAbstractActivity implements SensorEv
 
     private void returnBearing() {
         if (bearingDecimal != null) {
-            Intent i = new Intent();
-            i.putExtra(
-                    FormEntryActivity.ANSWER_KEY, bearingDecimal);
-            setResult(RESULT_OK, i);
+            ExternalAppUtils.returnSingleValue(this, bearingDecimal);
+        } else {
+            finish();
         }
-        finish();
     }
 
     @Override

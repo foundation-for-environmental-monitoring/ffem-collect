@@ -9,15 +9,15 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import org.jetbrains.annotations.NotNull;
-import org.odk.collect.android.configure.SettingsUtils;
 import org.odk.collect.android.formmanagement.InstancesAppState;
-import org.odk.collect.android.preferences.FormUpdateMode;
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.instancemanagement.InstanceDiskSynchronizer;
+import org.odk.collect.android.preferences.utilities.FormUpdateMode;
+import org.odk.collect.android.preferences.utilities.SettingsUtils;
 import org.odk.collect.android.version.VersionInformation;
 import org.odk.collect.async.Scheduler;
-import org.odk.collect.shared.Settings;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.settings.keys.ProtectedProjectKeys;
+import org.odk.collect.shared.settings.Settings;
 
 public class MainMenuViewModel extends ViewModel {
 
@@ -35,8 +35,8 @@ public class MainMenuViewModel extends ViewModel {
         this.application = application;
         this.version = versionInformation;
         this.settingsProvider = settingsProvider;
-        this.generalSettings = settingsProvider.getGeneralSettings();
-        this.adminSettings = settingsProvider.getAdminSettings();
+        this.generalSettings = settingsProvider.getUnprotectedSettings();
+        this.adminSettings = settingsProvider.getProtectedSettings();
         this.instancesAppState = instancesAppState;
         this.scheduler = scheduler;
     }

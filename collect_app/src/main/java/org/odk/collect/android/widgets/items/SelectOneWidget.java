@@ -67,7 +67,7 @@ public class SelectOneWidget extends BaseSelectListWidget {
 
         recyclerViewAdapter = new SelectOneListAdapter(getSelectedValue(), this, getContext(), items,
                 getFormEntryPrompt(), getReferenceManager(), getAudioHelper(),
-                getPlayColor(getFormEntryPrompt(), themeUtils), numColumns, noButtonsMode);
+                getPlayColor(getFormEntryPrompt(), themeUtils), numColumns, noButtonsMode, mediaUtils);
         return recyclerViewAdapter;
     }
 
@@ -136,5 +136,9 @@ public class SelectOneWidget extends BaseSelectListWidget {
 
     public void setListener(AdvanceToNextListener listener) {
         this.listener = listener;
+    }
+
+    @Override
+    public void setOnLongClickListener(OnLongClickListener l) {
     }
 }

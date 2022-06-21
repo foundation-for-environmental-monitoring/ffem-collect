@@ -1,7 +1,7 @@
 package org.odk.collect.android.preferences.source
 
 import android.content.SharedPreferences
-import org.odk.collect.shared.Settings
+import org.odk.collect.shared.settings.Settings
 import java.lang.ref.WeakReference
 import java.util.Collections
 
@@ -93,8 +93,10 @@ class SharedPreferencesSettings(
 
     override fun registerOnSettingChangeListener(listener: Settings.OnSettingChangeListener) {
         val sharedPreferencesListener =
-            SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                listener.onSettingChanged(key)
+            SharedPreferences.OnSharedPreferenceChangeListener { _, key: String? ->
+                key?.let {
+                    listener.onSettingChanged(it)
+                }
             }
 
         listeners.add(Pair(WeakReference(listener), sharedPreferencesListener))

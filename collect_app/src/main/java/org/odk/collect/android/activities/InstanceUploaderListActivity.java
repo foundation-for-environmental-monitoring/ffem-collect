@@ -14,9 +14,12 @@
 
 package org.odk.collect.android.activities;
 
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PROTOCOL;
+
 import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -33,32 +36,30 @@ import androidx.loader.content.Loader;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.odk.collect.analytics.Analytics;
 import org.odk.collect.android.R;
 import org.odk.collect.android.adapters.InstanceUploaderAdapter;
 import org.odk.collect.android.backgroundwork.FormUpdateAndInstanceSubmitScheduler;
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler;
 import org.odk.collect.android.dao.CursorLoaderFactory;
+import org.odk.collect.android.databinding.InstanceUploaderListBinding;
 import org.odk.collect.android.gdrive.GoogleSheetsUploaderActivity;
 import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.network.NetworkStateProvider;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.preferences.screens.ProjectPreferencesActivity;
 import org.odk.collect.android.projects.CurrentProjectProvider;
-import org.odk.collect.android.utilities.MultiClickGuard;
 import org.odk.collect.android.utilities.PlayServicesChecker;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
+import org.odk.collect.settings.keys.ProjectKeys;
 
 import java.util.List;
 
 import javax.inject.Inject;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
 import timber.log.Timber;
-
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PROTOCOL;
 
 /**
  * Responsible for displaying all the valid forms in the forms directory. Stores
@@ -75,11 +76,7 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
 
     private static final int INSTANCE_UPLOADER = 0;
 
-    @BindView(R.id.upload_button)
-    Button uploadButton;
-
-    @BindView(R.id.toggle_button)
-    Button toggleSelsButton;
+    InstanceUploaderListBinding binding;
 
     @Inject
     CurrentProjectProvider currentProjectProvider;
@@ -108,10 +105,9 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
 
         // set title
         setTitle(getString(R.string.send_data));
-        setContentView(R.layout.instance_uploader_list);
-
-        ButterKnife.bind(this);
-
+        binding = InstanceUploaderListBinding.inflate(LayoutInflater.from(this));
+        setContentView(binding.getRoot());
+        binding.uploadButton.setOnClickListener(v -> onUploadButtonsClicked());
         if (savedInstanceState != null) {
             showAllMode = savedInstanceState.getBoolean(SHOW_ALL_MODE);
         }
@@ -119,15 +115,14 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
         init();
     }
 
-    @OnClick({R.id.upload_button})
-    public void onUploadButtonsClicked(Button button) {
+    public void onUploadButtonsClicked() {
         if (!connectivityProvider.isDeviceOnline()) {
-            ToastUtils.showShortToast(R.string.no_connection);
+            ToastUtils.showShortToast(this, R.string.no_connection);
             return;
         }
 
         if (autoSendOngoing) {
-            ToastUtils.showShortToast(R.string.send_in_progress);
+            ToastUtils.showShortToast(this, R.string.send_in_progress);
             return;
         }
 
@@ -138,22 +133,22 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
             uploadSelectedFiles();
             setAllToCheckedState(listView, false);
             toggleButtonLabel(findViewById(R.id.toggle_button), listView);
-            uploadButton.setEnabled(false);
+            binding.uploadButton.setEnabled(false);
         } else {
             // no items selected
-            ToastUtils.showLongToast(R.string.noselect_error);
+            ToastUtils.showLongToast(this, R.string.noselect_error);
         }
     }
 
     void init() {
-        uploadButton.setText(R.string.send_selected_data);
+        binding.uploadButton.setText(R.string.send_selected_data);
 
-        toggleSelsButton.setLongClickable(true);
-        toggleSelsButton.setOnClickListener(v -> {
+        binding.toggleButton.setLongClickable(true);
+        binding.toggleButton.setOnClickListener(v -> {
             ListView lv = listView;
             boolean allChecked = toggleChecked(lv);
-            toggleButtonLabel(toggleSelsButton, lv);
-            uploadButton.setEnabled(allChecked);
+            toggleButtonLabel(binding.toggleButton, lv);
+            binding.uploadButton.setEnabled(allChecked);
             if (allChecked) {
                 for (int i = 0; i < lv.getCount(); i++) {
                     selectedInstances.add(lv.getItemIdAtPosition(i));
@@ -162,14 +157,14 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
                 selectedInstances.clear();
             }
         });
-        toggleSelsButton.setOnLongClickListener(this);
+        binding.toggleButton.setOnLongClickListener(this);
 
         setupAdapter();
 
         listView.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
         listView.setItemsCanFocus(false);
         listView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            uploadButton.setEnabled(areCheckedItems());
+            binding.uploadButton.setEnabled(areCheckedItems());
         });
 
         sortingOptions = new int[]{
@@ -207,13 +202,13 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
     @Override
     protected void onResume() {
         super.onResume();
-        uploadButton.setText(R.string.send_selected_data);
+        binding.uploadButton.setText(R.string.send_selected_data);
     }
 
     private void uploadSelectedFiles() {
         long[] instanceIds = listView.getCheckedItemIds();
 
-        String server = settingsProvider.getGeneralSettings().getString(KEY_PROTOCOL);
+        String server = settingsProvider.getUnprotectedSettings().getString(KEY_PROTOCOL);
 
         if (server.equalsIgnoreCase(ProjectKeys.PROTOCOL_GOOGLE_SHEETS)) {
             // if it's Sheets, start the Sheets uploader
@@ -269,7 +264,7 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
             selectedInstances.remove(listView.getItemIdAtPosition(position));
         }
 
-        uploadButton.setEnabled(areCheckedItems());
+        binding.uploadButton.setEnabled(areCheckedItems());
         Button toggleSelectionsButton = findViewById(R.id.toggle_button);
         toggleButtonLabel(toggleSelectionsButton, listView);
     }
@@ -354,8 +349,7 @@ public class InstanceUploaderListActivity extends InstanceListActivity implement
         String[] items = {getString(R.string.show_unsent_forms),
                 getString(R.string.show_sent_and_unsent_forms)};
 
-        AlertDialog alertDialog = new AlertDialog.Builder(this)
-                .setIcon(android.R.drawable.ic_dialog_info)
+        AlertDialog alertDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.change_view))
                 .setNeutralButton(getString(R.string.cancel), (dialog, id) -> {
                     dialog.cancel();

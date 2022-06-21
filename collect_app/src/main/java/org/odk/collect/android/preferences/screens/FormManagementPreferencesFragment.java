@@ -14,6 +14,18 @@
 
 package org.odk.collect.android.preferences.screens;
 
+import static org.odk.collect.android.preferences.utilities.PreferencesUtils.displayDisabled;
+import static org.odk.collect.android.preferences.utilities.SettingsUtils.getFormUpdateMode;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_AUTOMATIC_UPDATE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_AUTOSEND;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_CONSTRAINT_BEHAVIOR;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_FORM_UPDATE_MODE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_GUIDANCE_HINT;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_IMAGE_SIZE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PERIODIC_FORM_UPDATES_CHECK;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PROTOCOL;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.ALLOW_OTHER_WAYS_OF_EDITING_FORM;
+
 import android.content.Context;
 import android.os.Bundle;
 
@@ -28,22 +40,10 @@ import org.odk.collect.android.R;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.backgroundwork.FormUpdateScheduler;
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-import org.odk.collect.shared.Settings;
+import org.odk.collect.settings.keys.ProjectKeys;
+import org.odk.collect.shared.settings.Settings;
 
 import javax.inject.Inject;
-
-import static org.odk.collect.android.configure.SettingsUtils.getFormUpdateMode;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.ALLOW_OTHER_WAYS_OF_EDITING_FORM;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_AUTOMATIC_UPDATE;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_AUTOSEND;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_CONSTRAINT_BEHAVIOR;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_FORM_UPDATE_MODE;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_GUIDANCE_HINT;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_IMAGE_SIZE;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PERIODIC_FORM_UPDATES_CHECK;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PROTOCOL;
-import static org.odk.collect.android.preferences.utilities.PreferencesUtils.displayDisabled;
 
 public class FormManagementPreferencesFragment extends BaseProjectPreferencesFragment {
 
@@ -82,15 +82,15 @@ public class FormManagementPreferencesFragment extends BaseProjectPreferencesFra
             updateDisabledPrefs();
         }
 
-        if (key.equals(KEY_AUTOSEND) && !settingsProvider.getGeneralSettings().getString(KEY_AUTOSEND).equals("off")) {
+        if (key.equals(KEY_AUTOSEND) && !settingsProvider.getUnprotectedSettings().getString(KEY_AUTOSEND).equals("off")) {
             instanceSubmitScheduler.scheduleSubmit(currentProjectProvider.getCurrentProject().getUuid());
         }
     }
 
     private void updateDisabledPrefs() {
-        Settings generalSettings = settingsProvider.getGeneralSettings();
+        Settings generalSettings = settingsProvider.getUnprotectedSettings();
 
-        // Might be null if disabled in Admin settings
+        // Might be null if disabled in Protected settings
         @Nullable Preference updateFrequency = findPreference(KEY_PERIODIC_FORM_UPDATES_CHECK);
         @Nullable CheckBoxPreference automaticDownload = findPreference(KEY_AUTOMATIC_UPDATE);
 
@@ -145,7 +145,7 @@ public class FormManagementPreferencesFragment extends BaseProjectPreferencesFra
                 return true;
             });
             if (key.equals(KEY_CONSTRAINT_BEHAVIOR)) {
-                pref.setEnabled(settingsProvider.getAdminSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
+                pref.setEnabled(settingsProvider.getProtectedSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
             }
         }
     }
@@ -155,7 +155,7 @@ public class FormManagementPreferencesFragment extends BaseProjectPreferencesFra
 
         if (pref != null) {
             if (key.equals(KEY_AUTOMATIC_UPDATE)) {
-                String formUpdateCheckPeriod = settingsProvider.getGeneralSettings().getString(KEY_PERIODIC_FORM_UPDATES_CHECK);
+                String formUpdateCheckPeriod = settingsProvider.getUnprotectedSettings().getString(KEY_PERIODIC_FORM_UPDATES_CHECK);
 
                 // Only enable automatic form updates if periodic updates are set
                 pref.setEnabled(!formUpdateCheckPeriod.equals(getString(R.string.never_value)));

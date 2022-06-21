@@ -1,33 +1,40 @@
 package org.odk.collect.android.preferences.dialogs;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 import android.widget.EditText;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.testing.FragmentScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.odk.collect.android.R;
 import org.odk.collect.android.TestSettingsProvider;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-import org.odk.collect.shared.Settings;
+import org.odk.collect.fragmentstest.FragmentScenarioLauncherRule;
+import org.odk.collect.settings.keys.ProjectKeys;
+import org.odk.collect.shared.settings.Settings;
 import org.odk.collect.testshared.RobolectricHelpers;
-
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
 
 @RunWith(AndroidJUnit4.class)
 public class ServerAuthDialogFragmentTest {
 
-    private final Settings generalSettings = TestSettingsProvider.getGeneralSettings();
+    private final Settings generalSettings = TestSettingsProvider.getUnprotectedSettings();
+
+    @Rule
+    public FragmentScenarioLauncherRule launcherRule = new FragmentScenarioLauncherRule(
+            R.style.Theme_MaterialComponents
+    );
 
     @Test
     public void prefillsUsernameAndPassword() {
         generalSettings.save(ProjectKeys.KEY_USERNAME, "Alpen");
         generalSettings.save(ProjectKeys.KEY_PASSWORD, "swiss");
 
-        FragmentScenario<ServerAuthDialogFragment> scenario = RobolectricHelpers.launchDialogFragment(ServerAuthDialogFragment.class, R.style.Theme_Collect_Light);
+        FragmentScenario<ServerAuthDialogFragment> scenario = launcherRule.launch(ServerAuthDialogFragment.class);
 
         scenario.onFragment(fragment -> {
             EditText username = fragment.getDialogView().findViewById(R.id.username_edit);
@@ -40,7 +47,7 @@ public class ServerAuthDialogFragmentTest {
 
     @Test
     public void clickingOK_savesUsernameAndPasswordToGeneralPrefs() {
-        FragmentScenario<ServerAuthDialogFragment> scenario = RobolectricHelpers.launchDialogFragment(ServerAuthDialogFragment.class, R.style.Theme_Collect_Light);
+        FragmentScenario<ServerAuthDialogFragment> scenario = launcherRule.launch(ServerAuthDialogFragment.class);
 
         scenario.onFragment(fragment -> {
             EditText username = fragment.getDialogView().findViewById(R.id.username_edit);

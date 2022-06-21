@@ -13,15 +13,16 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.odk.collect.android.backgroundwork.FormUpdateScheduler
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler
-import org.odk.collect.android.preferences.keys.MetaKeys
-import org.odk.collect.android.preferences.keys.ProjectKeys
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys
-import org.odk.collect.android.support.InMemSettingsProvider
+import org.odk.collect.android.preferences.Defaults
 import org.odk.collect.android.utilities.ChangeLockProvider
 import org.odk.collect.forms.instances.Instance
 import org.odk.collect.formstest.InMemInstancesRepository
 import org.odk.collect.projects.InMemProjectsRepository
 import org.odk.collect.projects.Project
+import org.odk.collect.settings.InMemSettingsProvider
+import org.odk.collect.settings.keys.MetaKeys
+import org.odk.collect.settings.keys.ProjectKeys
+import org.odk.collect.settings.keys.ProtectedProjectKeys
 import org.odk.collect.shared.TempFiles
 import org.odk.collect.testshared.BooleanChangeLock
 import java.io.File
@@ -213,11 +214,11 @@ class ProjectDeleterTest {
     fun `Deleting project clears its settings`() {
         settingsProvider.getMetaSettings().save(MetaKeys.KEY_INSTALL_ID, "1234")
 
-        settingsProvider.getGeneralSettings("1").save(ProjectKeys.KEY_SERVER_URL, "https://my-server.com")
-        settingsProvider.getAdminSettings("1").save(ProtectedProjectKeys.KEY_AUTOSEND, false)
+        settingsProvider.getUnprotectedSettings("1").save(ProjectKeys.KEY_SERVER_URL, "https://my-server.com")
+        settingsProvider.getProtectedSettings("1").save(ProtectedProjectKeys.KEY_AUTOSEND, false)
 
-        settingsProvider.getGeneralSettings("2").save(ProjectKeys.KEY_SERVER_URL, "https://my-server.com")
-        settingsProvider.getAdminSettings("2").save(ProtectedProjectKeys.KEY_AUTOSEND, false)
+        settingsProvider.getUnprotectedSettings("2").save(ProjectKeys.KEY_SERVER_URL, "https://my-server.com")
+        settingsProvider.getProtectedSettings("2").save(ProtectedProjectKeys.KEY_AUTOSEND, false)
 
         val deleter = ProjectDeleter(
             mock(),
@@ -234,16 +235,16 @@ class ProjectDeleterTest {
 
         assertThat(settingsProvider.getMetaSettings().getString(MetaKeys.KEY_INSTALL_ID), `is`("1234"))
 
-        settingsProvider.getGeneralSettings("1").getAll().forEach { (key, value) ->
-            assertThat(value, `is`(ProtectedProjectKeys.defaults[key]))
+        settingsProvider.getUnprotectedSettings("1").getAll().forEach { (key, value) ->
+            assertThat(value, `is`(Defaults.protected[key]))
         }
 
-        settingsProvider.getAdminSettings("1").getAll().forEach { (key, value) ->
-            assertThat(value, `is`(ProtectedProjectKeys.defaults[key]))
+        settingsProvider.getProtectedSettings("1").getAll().forEach { (key, value) ->
+            assertThat(value, `is`(Defaults.protected[key]))
         }
 
-        assertThat(settingsProvider.getGeneralSettings("2").getString(ProjectKeys.KEY_SERVER_URL), `is`("https://my-server.com"))
-        assertThat(settingsProvider.getAdminSettings("2").getBoolean(ProtectedProjectKeys.KEY_AUTOSEND), `is`(false))
+        assertThat(settingsProvider.getUnprotectedSettings("2").getString(ProjectKeys.KEY_SERVER_URL), `is`("https://my-server.com"))
+        assertThat(settingsProvider.getProtectedSettings("2").getBoolean(ProtectedProjectKeys.KEY_AUTOSEND), `is`(false))
     }
 
     @Test

@@ -1,10 +1,11 @@
 package org.odk.collect.android.geo;
 
-import android.os.Bundle;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
+
+import org.odk.collect.maps.MapFragment;
+import org.odk.collect.maps.MapPoint;
 
 import java.util.HashMap;
 import java.util.List;
@@ -74,19 +75,14 @@ public class TestMapFragment implements MapFragment {
     }
 
     @Override
-    public void applyConfig(Bundle config) {
-
-    }
-
-    @Override
-    public void addTo(@NonNull FragmentActivity activity, int containerId, @Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener) {
+    public void addTo(FragmentManager fragmentManager, int containerId, @Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener) {
         readyListener.onReady(this);
     }
 
     @NonNull
     @Override
     public MapPoint getCenter() {
-        return null;
+        return zoomPoint;
     }
 
     @Override
@@ -103,6 +99,7 @@ public class TestMapFragment implements MapFragment {
     public void zoomToPoint(@Nullable MapPoint center, boolean animate) {
         this.zoomPoint = center;
         this.animate = animate;
+        this.zoomBoundingBox = null;
 
         zoomCount++;
     }
@@ -123,7 +120,7 @@ public class TestMapFragment implements MapFragment {
     }
 
     @Override
-    public int addMarker(MapPoint point, boolean draggable, @IconAnchor String iconAnchor) {
+    public int addMarker(MapPoint point, boolean draggable, @IconAnchor String iconAnchor, int iconDrawableId) {
         mappedPoints.put(point, lastFeatureId);
 
         return lastFeatureId++;
@@ -158,11 +155,6 @@ public class TestMapFragment implements MapFragment {
     @Override
     public List<MapPoint> getPolyPoints(int featureId) {
         return null;
-    }
-
-    @Override
-    public void removeFeature(int featureId) {
-
     }
 
     @Override
@@ -215,5 +207,10 @@ public class TestMapFragment implements MapFragment {
     @Override
     public void setGpsLocationListener(@Nullable PointListener listener) {
         locationListener = listener;
+    }
+
+    @Override
+    public void setRetainMockAccuracy(boolean retainMockAccuracy) {
+
     }
 }

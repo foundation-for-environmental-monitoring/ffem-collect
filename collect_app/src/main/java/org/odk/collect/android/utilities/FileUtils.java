@@ -14,12 +14,15 @@
 
 package org.odk.collect.android.utilities;
 
+import static org.odk.collect.strings.localization.LocalizedApplicationKt.getLocalizedString;
+import static java.util.Arrays.asList;
+
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.webkit.MimeTypeMap;
+
+import com.google.common.base.CharMatcher;
 
 import org.apache.commons.io.IOUtils;
 import org.javarosa.core.model.Constants;
@@ -34,6 +37,7 @@ import org.javarosa.core.model.instance.TreeReference;
 import org.javarosa.xform.util.XFormUtils;
 import org.odk.collect.android.R;
 import org.odk.collect.android.application.Collect;
+import org.odk.collect.async.OngoingWorkListener;
 import org.odk.collect.shared.strings.StringUtils;
 
 import java.io.File;
@@ -48,30 +52,21 @@ import java.net.URLConnection;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
 import java.util.Set;
 
 import timber.log.Timber;
-
-import static java.util.Arrays.asList;
-
-import com.google.common.base.CharMatcher;
 
 /**
  * Static methods used for common file operations.
  *
  * @author Carl Hartung (carlhartung@gmail.com)
  */
-public class FileUtils {
+public final class FileUtils {
 
-    // Used to validate and display valid form names.
-    public static final String VALID_FILENAME = "[ _\\-A-Za-z0-9]*.x[ht]*ml";
     public static final String FORMID = "formid";
     public static final String VERSION = "version"; // arbitrary string in OpenRosa 1.0
     public static final String TITLE = "title";
@@ -89,8 +84,6 @@ public class FileUtils {
 
     /** Valid XML stub that can be parsed without error. */
     public static final String STUB_XML = "<?xml version='1.0' ?><stub />";
-
-    static int bufSize = 16 * 1024; // May be set by unit test
 
     private FileUtils() {
     }
@@ -115,66 +108,6 @@ public class FileUtils {
     public static boolean createFolder(String path) {
         File dir = new File(path);
         return dir.exists() || dir.mkdirs();
-    }
-
-    public static Bitmap getBitmapScaledToDisplay(File file, int screenHeight, int screenWidth) {
-        return getBitmapScaledToDisplay(file, screenHeight, screenWidth, false);
-    }
-
-    /**
-     * Scales image according to the given display
-     *
-     * @param file           containing the image
-     * @param screenHeight   height of the display
-     * @param screenWidth    width of the display
-     * @param upscaleEnabled determines whether the image should be up-scaled or not
-     *                       if the window size is greater than the image size
-     * @return scaled bitmap
-     */
-    public static Bitmap getBitmapScaledToDisplay(File file, int screenHeight, int screenWidth, boolean upscaleEnabled) {
-        // Determine image size of file
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        getBitmap(file.getAbsolutePath(), options);
-
-        Bitmap bitmap;
-        double scale;
-        if (upscaleEnabled) {
-            // Load full size bitmap image
-            options = new BitmapFactory.Options();
-            options.inInputShareable = true;
-            options.inPurgeable = true;
-            bitmap = getBitmap(file.getAbsolutePath(), options);
-
-            double heightScale = ((double) (options.outHeight)) / screenHeight;
-            double widthScale = ((double) options.outWidth) / screenWidth;
-            scale = Math.max(widthScale, heightScale);
-
-            double newHeight = Math.ceil(options.outHeight / scale);
-            double newWidth = Math.ceil(options.outWidth / scale);
-
-            bitmap = Bitmap.createScaledBitmap(bitmap, (int) newWidth, (int) newHeight, false);
-        } else {
-            int heightScale = options.outHeight / screenHeight;
-            int widthScale = options.outWidth / screenWidth;
-
-            // Powers of 2 work faster, sometimes, according to the doc.
-            // We're just doing closest size that still fills the screen.
-            scale = Math.max(widthScale, heightScale);
-
-            // get bitmap with scale ( < 1 is the same as 1)
-            options = new BitmapFactory.Options();
-            options.inInputShareable = true;
-            options.inPurgeable = true;
-            options.inSampleSize = (int) scale;
-            bitmap = getBitmap(file.getAbsolutePath(), options);
-        }
-
-        if (bitmap != null) {
-            Timber.i("Screen is %dx%d.  Image has been scaled down by %f to %dx%d",
-                    screenHeight, screenWidth, scale, bitmap.getHeight(), bitmap.getWidth());
-        }
-        return bitmap;
     }
 
     public static String copyFile(File sourceFile, File destFile) {
@@ -420,7 +353,7 @@ public class FileUtils {
             boolean deleted = mediaDir.delete();
             if (!deleted) {
                 throw new RuntimeException(
-                        TranslationHandler.getString(Collect.getInstance(), R.string.fs_delete_media_path_if_file_error,
+                        getLocalizedString(Collect.getInstance(), R.string.fs_delete_media_path_if_file_error,
                                 mediaDir.getAbsolutePath()));
             }
         }
@@ -429,7 +362,7 @@ public class FileUtils {
         boolean createdOrExisted = createFolder(mediaDir.getAbsolutePath());
         if (!createdOrExisted) {
             throw new RuntimeException(
-                    TranslationHandler.getString(Collect.getInstance(), R.string.fs_create_media_folder_error,
+                    getLocalizedString(Collect.getInstance(), R.string.fs_create_media_folder_error,
                             mediaDir.getAbsolutePath()));
         }
     }
@@ -445,40 +378,6 @@ public class FileUtils {
         }
 
         deleteAndReport(tempMediaFolder);
-    }
-
-    public static void saveBitmapToFile(Bitmap bitmap, String path) {
-        final Bitmap.CompressFormat compressFormat = path.toLowerCase(Locale.getDefault()).endsWith(".png") ?
-                Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG;
-
-        try (FileOutputStream out = new FileOutputStream(path)) {
-            bitmap.compress(compressFormat, 100, out);
-        } catch (Exception e) {
-            Timber.e(e);
-        }
-    }
-
-    /*
-    This method is used to avoid OutOfMemoryError exception during loading an image.
-    If the exception occurs we catch it and try to load a smaller image.
-     */
-    public static Bitmap getBitmap(String path, BitmapFactory.Options originalOptions) {
-        BitmapFactory.Options newOptions = new BitmapFactory.Options();
-        newOptions.inSampleSize = originalOptions.inSampleSize;
-        if (newOptions.inSampleSize <= 0) {
-            newOptions.inSampleSize = 1;
-        }
-
-        Bitmap bitmap;
-        try {
-            bitmap = BitmapFactory.decodeFile(path, originalOptions);
-        } catch (OutOfMemoryError e) {
-            Timber.i(e);
-            newOptions.inSampleSize++;
-            return getBitmap(path, newOptions);
-        }
-
-        return bitmap;
     }
 
     public static byte[] read(File file) {
@@ -528,27 +427,13 @@ public class FileUtils {
         intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     }
 
-    /**
-     * Grants read permissions to a content URI added to the specified Intent.
-     *
-     * See {@link #grantFileReadPermissions(Intent, Uri, Context)} for details.
-     */
-    public static void grantFileReadPermissions(Intent intent, Uri uri, Context context) {
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-    }
-
     @SuppressWarnings("PMD.DoNotHardCodeSDCard")
-    public static String simplifyScopedStoragePath(String path) {
+    public static String expandAndroidStoragePath(String path) {
         if (path != null && path.startsWith("/storage/emulated/0/")) {
             return "/sdcard/" + path.substring("/storage/emulated/0/".length());
         }
 
         return path;
-    }
-
-    /** Iterates over all directories and files under a root path. */
-    public static Iterable<File> walk(File root) {
-        return () -> new Walker(root, true);
     }
 
     public static String getMimeType(File file) {
@@ -567,23 +452,6 @@ public class FileUtils {
         return mimeType;
     }
 
-    public static void createDir(String dirPath) {
-        File dir = new File(dirPath);
-        if (!dir.exists()) {
-            if (!dir.mkdirs()) {
-                String message = String.format("Cannot create directory: %s", dirPath);
-                Timber.w(message);
-                throw new RuntimeException(message);
-            }
-        } else {
-            if (!dir.isDirectory()) {
-                String message = String.format("%s exists, but is not a directory", dirPath);
-                Timber.w(message);
-                throw new RuntimeException(message);
-            }
-        }
-    }
-
     public static List<File> listFiles(File file) {
         if (file != null && file.exists()) {
             return asList(file.listFiles());
@@ -600,29 +468,100 @@ public class FileUtils {
         return "Problem with project name file. Contains @: " + containsAt + ", Contains non-ascii: " + containsNonAscii + ", Contains restricted: " + containsPossiblyRestricted;
     }
 
-    /** An iterator that walks over all the directories and files under a given path. */
-    private static class Walker implements Iterator<File> {
-        private final List<File> queue = new ArrayList<>();
-        private final boolean depthFirst;
+    /**
+     * Common routine to take a downloaded document save the contents in the file
+     * 'file'.
+     * <p>
+     * The file is saved into a temp folder and is moved to the final place if everything
+     * is okay, so that garbage is not left over on cancel.
+     */
+    public static void interuptablyWriteFile(InputStream inputStream, File destinationFile, File tempDir, OngoingWorkListener listener)
+            throws IOException, InterruptedException {
 
-        Walker(File root, boolean depthFirst) {
-            queue.add(root);
-            this.depthFirst = depthFirst;
+        File tempFile = File.createTempFile(
+                destinationFile.getName(),
+                ".tempDownload",
+                tempDir
+        );
+
+        // WiFi network connections can be renegotiated during a large download sequence.
+        // This will cause intermittent download failures.  Silently retry once after each
+        // failure.  Only if there are two consecutive failures do we abort.
+        boolean success = false;
+        int attemptCount = 0;
+        final int maxAttemptCount = 2;
+        while (!success && ++attemptCount <= maxAttemptCount) {
+            // write connection to file
+            InputStream is = null;
+            OutputStream os = null;
+
+            try {
+                is = inputStream;
+                os = new FileOutputStream(tempFile);
+
+                byte[] buf = new byte[4096];
+                int len;
+                while ((len = is.read(buf)) > 0 && (listener == null || !listener.isCancelled())) {
+                    os.write(buf, 0, len);
+                }
+                os.flush();
+                success = true;
+
+            } catch (Exception e) {
+                Timber.e(e.toString());
+                // silently retry unless this is the last attempt,
+                // in which case we rethrow the exception.
+
+                FileUtils.deleteAndReport(tempFile);
+
+                if (attemptCount == maxAttemptCount) {
+                    throw e;
+                }
+            } finally {
+                if (os != null) {
+                    try {
+                        os.close();
+                    } catch (Exception e) {
+                        Timber.e(e);
+                    }
+                }
+                if (is != null) {
+                    try {
+                        // ensure stream is consumed...
+                        final long count = 1024L;
+                        while (is.skip(count) == count) {
+                            // skipping to the end of the http entity
+                        }
+                    } catch (Exception e) {
+                        // no-op
+                    }
+                    try {
+                        is.close();
+                    } catch (Exception e) {
+                        Timber.w(e);
+                    }
+                }
+            }
+
+            if (listener != null && listener.isCancelled()) {
+                FileUtils.deleteAndReport(tempFile);
+                throw new InterruptedException();
+            }
         }
 
-        @Override public boolean hasNext() {
-            return !queue.isEmpty();
-        }
+        Timber.d("Completed downloading of %s. It will be moved to the proper path...", tempFile.getAbsolutePath());
 
-        @Override public File next() {
-            if (queue.isEmpty()) {
-                throw new NoSuchElementException();
-            }
-            File next = queue.remove(0);
-            if (next.isDirectory()) {
-                queue.addAll(depthFirst ? 0 : queue.size(), Arrays.asList(next.listFiles()));
-            }
-            return next;
+        FileUtils.deleteAndReport(destinationFile);
+
+        String errorMessage = FileUtils.copyFile(tempFile, destinationFile);
+
+        if (destinationFile.exists()) {
+            Timber.d("Copied %s over %s", tempFile.getAbsolutePath(), destinationFile.getAbsolutePath());
+            FileUtils.deleteAndReport(tempFile);
+        } else {
+            String msg = Collect.getInstance().getString(R.string.fs_file_copy_error,
+                    tempFile.getAbsolutePath(), destinationFile.getAbsolutePath(), errorMessage);
+            throw new RuntimeException(msg);
         }
     }
 }

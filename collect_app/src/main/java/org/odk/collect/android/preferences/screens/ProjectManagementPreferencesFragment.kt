@@ -4,13 +4,13 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.odk.collect.analytics.Analytics
 import org.odk.collect.android.R
 import org.odk.collect.android.activities.ActivityUtils
+import org.odk.collect.android.activities.FirstLaunchActivity
 import org.odk.collect.android.activities.MainMenuActivity
-import org.odk.collect.android.activities.SplashScreenActivity
 import org.odk.collect.android.analytics.AnalyticsEvents
 import org.odk.collect.android.configure.qr.QRCodeTabsActivity
 import org.odk.collect.android.injection.DaggerUtils
@@ -18,8 +18,8 @@ import org.odk.collect.android.preferences.dialogs.ResetDialogPreference
 import org.odk.collect.android.preferences.dialogs.ResetDialogPreferenceFragmentCompat
 import org.odk.collect.android.projects.DeleteProjectResult
 import org.odk.collect.android.projects.ProjectDeleter
-import org.odk.collect.android.utilities.MultiClickGuard
-import org.odk.collect.android.utilities.ToastUtils
+import org.odk.collect.androidshared.ui.ToastUtils
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard
 import javax.inject.Inject
 
 class ProjectManagementPreferencesFragment :
@@ -65,7 +65,7 @@ class ProjectManagementPreferencesFragment :
                     val pref = Intent(activity, QRCodeTabsActivity::class.java)
                     startActivity(pref)
                 }
-                DELETE_PROJECT_KEY -> AlertDialog.Builder(requireActivity())
+                DELETE_PROJECT_KEY -> MaterialAlertDialogBuilder(requireActivity())
                     .setTitle(R.string.delete_project)
                     .setMessage(R.string.delete_project_confirm_message)
                     .setNegativeButton(R.string.delete_project_no) { _: DialogInterface?, _: Int -> }
@@ -82,14 +82,14 @@ class ProjectManagementPreferencesFragment :
 
         when (val deleteProjectResult = projectDeleter.deleteCurrentProject()) {
             is DeleteProjectResult.UnsentInstances -> {
-                AlertDialog.Builder(requireActivity())
+                MaterialAlertDialogBuilder(requireActivity())
                     .setTitle(R.string.cannot_delete_project_title)
                     .setMessage(R.string.cannot_delete_project_message_one)
                     .setPositiveButton(R.string.ok, null)
                     .show()
             }
             is DeleteProjectResult.RunningBackgroundJobs -> {
-                AlertDialog.Builder(requireActivity())
+                MaterialAlertDialogBuilder(requireActivity())
                     .setTitle(R.string.cannot_delete_project_title)
                     .setMessage(R.string.cannot_delete_project_message_two)
                     .setPositiveButton(R.string.ok, null)
@@ -103,6 +103,7 @@ class ProjectManagementPreferencesFragment :
                         MainMenuActivity::class.java
                     )
                     ToastUtils.showLongToast(
+                        requireContext(),
                         getString(
                             R.string.switched_project,
                             newCurrentProject.name
@@ -111,7 +112,7 @@ class ProjectManagementPreferencesFragment :
                 } else {
                     ActivityUtils.startActivityAndCloseAllOthers(
                         requireActivity(),
-                        SplashScreenActivity::class.java
+                        FirstLaunchActivity::class.java
                     )
                 }
             }

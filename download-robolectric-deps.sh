@@ -1,12 +1,17 @@
 set -e
 
-wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all/6.0.1_r3-robolectric-r1/android-all-6.0.1_r3-robolectric-r1.jar -P robolectric-deps
-wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all/7.0.0_r1-robolectric-r1/android-all-7.0.0_r1-robolectric-r1.jar -P robolectric-deps
-wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all/9-robolectric-4913185-2/android-all-9-robolectric-4913185-2.jar -P robolectric-deps
-wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all/10-robolectric-5803371/android-all-10-robolectric-5803371.jar -P robolectric-deps
-wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all/11-robolectric-6757853/android-all-11-robolectric-6757853.jar -P robolectric-deps
+wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/6.0.1_r3-robolectric-r1-i3/android-all-instrumented-6.0.1_r3-robolectric-r1-i3.jar -P robolectric-deps
+wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/7.0.0_r1-robolectric-r1-i3/android-all-instrumented-7.0.0_r1-robolectric-r1-i3.jar -P robolectric-deps
+wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/11-robolectric-6757853-i3/android-all-instrumented-11-robolectric-6757853-i3.jar -P robolectric-deps
+wget -nc https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/12-robolectric-7732740-i3/android-all-instrumented-12-robolectric-7732740-i3.jar -P robolectric-deps
 
-cp robolectric-deps.properties collect_app/src/test/resources
-cp robolectric-deps.properties audiorecorder/src/test/resources
-cp robolectric-deps.properties projects/src/test/resources
-cp robolectric-deps.properties location/src/test/resources
+mkdir -p collect_app/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p audiorecorder/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p projects/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p location/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p androidshared/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p geo/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p permissions/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p settings/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p maps/src/test/resources && cp robolectric-deps.properties "$_"
+mkdir -p errors/src/test/resources && cp robolectric-deps.properties "$_"

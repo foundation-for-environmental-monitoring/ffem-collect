@@ -14,6 +14,10 @@
 
 package org.odk.collect.android.formentry;
 
+import static org.odk.collect.android.injection.DaggerUtils.getComponent;
+import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_EXTERNAL_APP_RECORDING;
+
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -53,7 +57,6 @@ import org.javarosa.core.reference.ReferenceManager;
 import org.javarosa.form.api.FormEntryCaption;
 import org.javarosa.form.api.FormEntryPrompt;
 import org.odk.collect.android.R;
-import org.odk.collect.android.analytics.AnalyticsEvents;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.audio.AudioHelper;
 import org.odk.collect.android.exception.ExternalParamsException;
@@ -63,29 +66,31 @@ import org.odk.collect.android.formentry.media.AudioHelperFactory;
 import org.odk.collect.android.formentry.media.PromptAutoplayer;
 import org.odk.collect.android.formentry.questions.QuestionTextSizeHelper;
 import org.odk.collect.android.javarosawrapper.FormController;
-import org.odk.collect.android.listeners.PermissionListener;
 import org.odk.collect.android.listeners.WidgetValueChangedListener;
-import org.odk.collect.android.permissions.PermissionsProvider;
-import org.odk.collect.android.preferences.source.SettingsProvider;
-import org.odk.collect.android.utilities.ActivityAvailability;
 import org.odk.collect.android.utilities.ContentUriHelper;
 import org.odk.collect.android.utilities.FileUtils;
+import org.odk.collect.android.utilities.HtmlUtils;
 import org.odk.collect.android.utilities.QuestionFontSizeUtils;
 import org.odk.collect.android.utilities.QuestionMediaManager;
 import org.odk.collect.android.utilities.ScreenContext;
 import org.odk.collect.android.utilities.ThemeUtils;
-import org.odk.collect.android.utilities.ToastUtils;
 import org.odk.collect.android.widgets.QuestionWidget;
 import org.odk.collect.android.widgets.StringWidget;
 import org.odk.collect.android.widgets.WidgetFactory;
 import org.odk.collect.android.widgets.interfaces.WidgetDataReceiver;
 import org.odk.collect.android.widgets.utilities.AudioPlayer;
 import org.odk.collect.android.widgets.utilities.ExternalAppRecordingRequester;
+import org.odk.collect.android.widgets.utilities.FileRequester;
 import org.odk.collect.android.widgets.utilities.InternalRecordingRequester;
 import org.odk.collect.android.widgets.utilities.RecordingRequesterProvider;
+import org.odk.collect.android.widgets.utilities.StringRequester;
 import org.odk.collect.android.widgets.utilities.WaitingForDataRegistry;
+import org.odk.collect.androidshared.ui.ToastUtils;
 import org.odk.collect.audioclips.PlaybackFailedException;
 import org.odk.collect.audiorecorder.recording.AudioRecorder;
+import org.odk.collect.permissions.PermissionListener;
+import org.odk.collect.permissions.PermissionsProvider;
+import org.odk.collect.settings.SettingsProvider;
 
 import java.io.File;
 import java.io.IOException;
@@ -138,18 +143,19 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
     public AudioHelperFactory audioHelperFactory;
 
     @Inject
-    ActivityAvailability activityAvailability;
-
-    @Inject
     PermissionsProvider permissionsProvider;
 
     @Inject
     SettingsProvider settingsProvider;
 
+    @Inject
+    FileRequester fileRequester;
+
+    @Inject
+    StringRequester stringRequester;
+
     private final WidgetFactory widgetFactory;
     private final LifecycleOwner viewLifecycle;
-    private final AudioRecorder audioRecorder;
-    private final FormEntryViewModel formEntryViewModel;
 
     /**
      * Builds the view for a specified question or field-list of questions.
@@ -162,8 +168,6 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
     public ODKView(ComponentActivity context, final FormEntryPrompt[] questionPrompts, FormEntryCaption[] groups, boolean advancingPage, QuestionMediaManager questionMediaManager, WaitingForDataRegistry waitingForDataRegistry, AudioPlayer audioPlayer, AudioRecorder audioRecorder, FormEntryViewModel formEntryViewModel, InternalRecordingRequester internalRecordingRequester, ExternalAppRecordingRequester externalAppRecordingRequester) {
         super(context);
         viewLifecycle = ((ScreenContext) context).getViewLifecycle();
-        this.audioRecorder = audioRecorder;
-        this.formEntryViewModel = formEntryViewModel;
 
         getComponent(context).inject(this);
         this.audioHelper = audioHelperFactory.create(context);
@@ -175,18 +179,19 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
         this.widgetFactory = new WidgetFactory(
                 context,
                 readOnlyOverride,
-                settingsProvider.getGeneralSettings().getBoolean(KEY_EXTERNAL_APP_RECORDING),
+                settingsProvider.getUnprotectedSettings().getBoolean(KEY_EXTERNAL_APP_RECORDING),
                 waitingForDataRegistry,
                 questionMediaManager,
                 audioPlayer,
-                activityAvailability,
                 new RecordingRequesterProvider(
                         internalRecordingRequester,
                         externalAppRecordingRequester
                 ),
                 formEntryViewModel,
                 audioRecorder,
-                viewLifecycle
+                viewLifecycle,
+                fileRequester,
+                stringRequester
         );
 
         widgets = new ArrayList<>();
@@ -471,13 +476,13 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
      * Add a TextView containing the hierarchy of groups to which the question belongs.
      */
     private void setGroupText(FormEntryCaption[] groups) {
-        String path = getGroupsPath(groups);
+        CharSequence path = getGroupsPath(groups);
 
-        if (!path.isEmpty()) {
+        if (path.length() > 0) {
             TextView tv = findViewById(R.id.group_text);
             tv.setText(path);
 
-            QuestionTextSizeHelper textSizeHelper = new QuestionTextSizeHelper(settingsProvider.getGeneralSettings());
+            QuestionTextSizeHelper textSizeHelper = new QuestionTextSizeHelper(settingsProvider.getUnprotectedSettings());
             tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeHelper.getSubtitle1());
 
             tv.setVisibility(VISIBLE);
@@ -488,7 +493,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
      * @see #getGroupsPath(FormEntryCaption[], boolean)
      */
     @NonNull
-    public static String getGroupsPath(FormEntryCaption[] groups) {
+    public static CharSequence getGroupsPath(FormEntryCaption[] groups) {
         return getGroupsPath(groups, false);
     }
 
@@ -500,7 +505,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
      * i.e. show `Friends` instead of `Friends > 1`.
      */
     @NonNull
-    public static String getGroupsPath(FormEntryCaption[] groups, boolean hideLastMultiplicity) {
+    public static CharSequence getGroupsPath(FormEntryCaption[] groups, boolean hideLastMultiplicity) {
         if (groups == null) {
             return "";
         }
@@ -522,7 +527,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
             index++;
         }
 
-        return TextUtils.join(" > ", segments);
+        return HtmlUtils.textToHtml(TextUtils.join(" > ", segments));
     }
 
     // Brand change
@@ -705,24 +710,23 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
         } catch (ExternalParamsException e) {
             Timber.e(e, "ExternalParamsException");
 
-            ToastUtils.showShortToast(e.getMessage());
-        } catch (ActivityNotFoundException e) {
-            Timber.d(e, "ActivityNotFoundExcept");
-
-            if (intentName.startsWith("io.ffem")) {
-                String appName = intentName.substring(intentName.indexOf(".")).replace(".", " ");
-                AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), R.style.Theme_AppCompat_Light_Dialog);
-                builder.setTitle(R.string.app_not_found)
-                        .setMessage(Html.fromHtml(getContext().getString(R.string.install_app, appName)))
-                        .setPositiveButton(R.string.go_to_play_store, (dialogInterface, j)
-                                -> getContext().startActivity(new Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://play.google.com/store/apps/developer?id=Foundation+for+Environmental+Monitoring"))))
-                        .setNegativeButton(android.R.string.cancel,
-                                (dialogInterface, j) -> dialogInterface.dismiss())
-                        .setCancelable(false)
-                        .show();
+                ToastUtils.showShortToast(getContext(), e.getMessage());
+            } catch (ActivityNotFoundException e) {
+                Timber.d(e, "ActivityNotFoundExcept");
+                if (intentName.startsWith("io.ffem")) {
+                    String appName = intentName.substring(intentName.indexOf(".")).replace(".", " ");
+                    AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), R.style.Theme_AppCompat_Light_Dialog);
+                    builder.setTitle(R.string.app_not_found)
+                            .setMessage(Html.fromHtml(getContext().getString(R.string.install_app, appName)))
+                            .setPositiveButton(R.string.go_to_play_store, (dialogInterface, j)
+                                    -> getContext().startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://play.google.com/store/apps/developer?id=Foundation+for+Environmental+Monitoring"))))
+                            .setNegativeButton(android.R.string.cancel,
+                                    (dialogInterface, j) -> dialogInterface.dismiss())
+                            .setCancelable(false)
+                            .show();
             } else {
-                ToastUtils.showShortToast(errorString);
+                ToastUtils.showShortToast(getContext(), errorString);
             }
         } catch (IOException e) {
             e.printStackTrace();
@@ -903,7 +907,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
                 scrollTo(qw);
 
                 ValueAnimator va = new ValueAnimator();
-                va.setIntValues(getResources().getColor(R.color.red_500), getDrawingCacheBackgroundColor());
+                va.setIntValues(new ThemeUtils(getContext()).getColorError(), getDrawingCacheBackgroundColor());
                 va.setEvaluator(new ArgbEvaluator());
                 va.addUpdateListener(valueAnimator -> viewToHighlight.setBackgroundColor((int) valueAnimator.getAnimatedValue()));
                 va.setDuration(2500);
@@ -945,10 +949,6 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
     }
 
     public void widgetValueChanged(QuestionWidget changedWidget) {
-        if (audioRecorder.isRecording()) {
-            formEntryViewModel.logFormEvent(AnalyticsEvents.ANSWER_WHILE_RECORDING);
-        }
-
         if (widgetValueChangedListener != null) {
             widgetValueChangedListener.widgetValueChanged(changedWidget);
         }

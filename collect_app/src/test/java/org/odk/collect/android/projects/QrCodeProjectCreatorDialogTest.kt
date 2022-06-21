@@ -9,6 +9,7 @@ import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +18,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.`is`
 import org.hamcrest.Matchers.notNullValue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.`when`
@@ -25,17 +27,16 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.mock
 import org.odk.collect.android.R
 import org.odk.collect.android.activities.MainMenuActivity
-import org.odk.collect.android.configure.SettingsImporter
 import org.odk.collect.android.fakes.FakePermissionsProvider
 import org.odk.collect.android.injection.config.AppDependencyModule
-import org.odk.collect.android.permissions.PermissionsChecker
-import org.odk.collect.android.permissions.PermissionsProvider
-import org.odk.collect.android.storage.StoragePathProvider
 import org.odk.collect.android.support.CollectHelpers
 import org.odk.collect.android.utilities.CodeCaptureManagerFactory
 import org.odk.collect.android.views.BarcodeViewDecoder
+import org.odk.collect.fragmentstest.FragmentScenarioLauncherRule
+import org.odk.collect.permissions.PermissionsChecker
+import org.odk.collect.permissions.PermissionsProvider
 import org.odk.collect.projects.ProjectsRepository
-import org.odk.collect.testshared.RobolectricHelpers
+import org.odk.collect.settings.ODKAppSettingsImporter
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(AndroidJUnit4::class)
@@ -43,6 +44,10 @@ class QrCodeProjectCreatorDialogTest {
 
     private val codeCaptureManagerFactory: CodeCaptureManagerFactory = mock {}
     private val permissionsProvider = FakePermissionsProvider()
+
+    @get:Rule
+    val launcherRule =
+        FragmentScenarioLauncherRule(defaultThemeResId = R.style.Theme_MaterialComponents)
 
     @Before
     fun setup() {
@@ -62,7 +67,7 @@ class QrCodeProjectCreatorDialogTest {
     @Test
     fun `If camera permission is not granted the dialog should not be dismissed`() {
         permissionsProvider.setPermissionGranted(false)
-        val scenario = RobolectricHelpers.launchDialogFragmentInContainer(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        val scenario = launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
         scenario.onFragment {
             assertThat(it.isVisible, `is`(true))
         }
@@ -70,17 +75,17 @@ class QrCodeProjectCreatorDialogTest {
 
     @Test
     fun `The dialog should be dismissed after clicking on the 'Cancel' button`() {
-        val scenario = RobolectricHelpers.launchDialogFragmentInContainer(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        val scenario = launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
         scenario.onFragment {
             assertThat(it.isVisible, `is`(true))
-            onView(withText(R.string.cancel)).perform(click())
+            onView(withText(R.string.cancel)).inRoot(isDialog()).perform(click())
             assertThat(it.isVisible, `is`(false))
         }
     }
 
     @Test
     fun `The dialog should be dismissed after clicking on a device back button`() {
-        val scenario = RobolectricHelpers.launchDialogFragment(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        val scenario = launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
         scenario.onFragment {
             assertThat(it.isVisible, `is`(true))
             onView(isRoot()).perform(pressBack())
@@ -90,9 +95,10 @@ class QrCodeProjectCreatorDialogTest {
 
     @Test
     fun `The ManualProjectCreatorDialog should be displayed after switching to the manual mode`() {
-        val scenario = RobolectricHelpers.launchDialogFragmentInContainer(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        val scenario = launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
         scenario.onFragment {
-            onView(withText(R.string.configure_manually)).perform(scrollTo(), click())
+            onView(withText(R.string.configure_manually)).inRoot(isDialog())
+                .perform(scrollTo(), click())
             assertThat(it.activity!!.supportFragmentManager.findFragmentByTag(ManualProjectCreatorDialog::class.java.name), `is`(notNullValue()))
         }
     }
@@ -110,13 +116,11 @@ class QrCodeProjectCreatorDialogTest {
                 }
             }
             override fun providesProjectCreator(
-                projectImporter: ProjectImporter?,
-                projectsRepository: ProjectsRepository?,
-                currentProjectProvider: CurrentProjectProvider?,
-                settingsImporter: SettingsImporter?,
-                context: Context,
-                storagePathProvider: StoragePathProvider
-            ): ProjectCreator {
+                projectsRepository: ProjectsRepository,
+                currentProjectProvider: CurrentProjectProvider,
+                settingsImporter: ODKAppSettingsImporter,
+                context: Context
+            ): ProjectCreator? {
                 return mock {
                     `when`(it.createNewProject("foo")).thenReturn(true)
                 }
@@ -124,7 +128,7 @@ class QrCodeProjectCreatorDialogTest {
         })
 
         Intents.init()
-        val scenario = RobolectricHelpers.launchDialogFragmentInContainer(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        val scenario = launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
 
         scenario.onFragment {
             Intents.intended(IntentMatchers.hasComponent(MainMenuActivity::class.java.name))
@@ -147,18 +151,16 @@ class QrCodeProjectCreatorDialogTest {
                 }
             }
             override fun providesProjectCreator(
-                projectImporter: ProjectImporter?,
-                projectsRepository: ProjectsRepository?,
-                currentProjectProvider: CurrentProjectProvider?,
-                settingsImporter: SettingsImporter?,
-                context: Context,
-                storagePathProvider: StoragePathProvider
-            ): ProjectCreator {
+                projectsRepository: ProjectsRepository,
+                currentProjectProvider: CurrentProjectProvider,
+                settingsImporter: ODKAppSettingsImporter,
+                context: Context
+            ): ProjectCreator? {
                 return projectCreator
             }
         })
 
-        RobolectricHelpers.launchDialogFragmentInContainer(QrCodeProjectCreatorDialog::class.java, R.style.Theme_MaterialComponents)
+        launcherRule.launch(QrCodeProjectCreatorDialog::class.java)
         assertThat(ShadowToast.getTextOfLatestToast(), `is`(ApplicationProvider.getApplicationContext<Context>().getString(R.string.invalid_qrcode)))
         verifyNoInteractions(projectCreator)
     }

@@ -17,9 +17,9 @@ package org.odk.collect.android.utilities
 
 import org.odk.collect.android.fastexternalitemset.ItemsetDbAdapter
 import org.odk.collect.android.logic.PropertyManager
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.storage.StoragePathProvider
 import org.odk.collect.android.storage.StorageSubdirectory
+import org.odk.collect.settings.SettingsProvider
 import java.io.File
 
 class ProjectResetter(
@@ -48,10 +48,10 @@ class ProjectResetter(
     private fun resetPreferences() {
         WebCredentialsUtils.clearAllCredentials()
 
-        settingsProvider.getGeneralSettings().clear()
-        settingsProvider.getGeneralSettings().setDefaultForAllSettingsWithoutValues()
-        settingsProvider.getAdminSettings().clear()
-        settingsProvider.getAdminSettings().setDefaultForAllSettingsWithoutValues()
+        settingsProvider.getUnprotectedSettings().clear()
+        settingsProvider.getUnprotectedSettings().setDefaultForAllSettingsWithoutValues()
+        settingsProvider.getProtectedSettings().clear()
+        settingsProvider.getProtectedSettings().setDefaultForAllSettingsWithoutValues()
 
         if (!deleteFolderContent(storagePathProvider.getOdkDirPath(StorageSubdirectory.SETTINGS))) {
             failedResetActions.add(ResetAction.RESET_PREFERENCES)

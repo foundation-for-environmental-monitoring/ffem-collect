@@ -4,7 +4,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?colorPrimary"
     android:baselineAligned="false"
     android:orientation="horizontal"
     android:paddingVertical="@dimen/margin_small"
@@ -25,8 +24,7 @@
             android:id="@+id/recording_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:src="@drawable/ic_baseline_mic_24"
-            app:tint="?colorOnPrimary" />
+            android:src="@drawable/ic_baseline_mic_24" />
 
         <TextView
             android:id="@+id/time_code"
@@ -35,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/margin_small"
             android:text="@string/recording"
-            android:textColor="?colorOnPrimary" />
+            android:textColor="?colorOnSurface"/>
 
         <org.odk.collect.android.audio.VolumeBar
             android:id="@+id/volume_bar"
@@ -58,8 +56,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/margin_standard"
             android:contentDescription="@string/pause_recording"
-            app:icon="@drawable/ic_pause_24dp"
-            app:iconTint="?colorOnPrimary" />
+            app:icon="@drawable/ic_pause_24dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/stop_recording"
@@ -77,6 +74,5 @@
         android:layout_gravity="center_vertical"
         android:layout_marginStart="@dimen/margin_standard"
         android:src="@drawable/ic_baseline_help_outline_24"
-        android:visibility="gone"
-        app:tint="?colorOnPrimary" />
+        android:visibility="gone" />
 </LinearLayout>

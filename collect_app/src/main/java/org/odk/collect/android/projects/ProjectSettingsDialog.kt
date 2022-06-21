@@ -7,9 +7,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.odk.collect.android.R
 import org.odk.collect.android.activities.AboutActivity
 import org.odk.collect.android.activities.ActivityUtils
@@ -18,11 +18,11 @@ import org.odk.collect.android.activities.viewmodels.CurrentProjectViewModel
 import org.odk.collect.android.databinding.ProjectSettingsDialogLayoutBinding
 import org.odk.collect.android.injection.DaggerUtils
 import org.odk.collect.android.preferences.screens.ProjectPreferencesActivity
-import org.odk.collect.android.preferences.source.SettingsProvider
-import org.odk.collect.android.utilities.DialogUtils
-import org.odk.collect.android.utilities.ToastUtils
+import org.odk.collect.androidshared.ui.DialogFragmentUtils
+import org.odk.collect.androidshared.ui.ToastUtils
 import org.odk.collect.projects.Project
 import org.odk.collect.projects.ProjectsRepository
+import org.odk.collect.settings.SettingsProvider
 import javax.inject.Inject
 
 class ProjectSettingsDialog : DialogFragment() {
@@ -54,7 +54,7 @@ class ProjectSettingsDialog : DialogFragment() {
         binding = ProjectSettingsDialogLayoutBinding.inflate(LayoutInflater.from(context))
 
         currentProjectViewModel.currentProject.observe(this) { project ->
-            binding.currentProject.setupView(project, settingsProvider.getGeneralSettings())
+            binding.currentProject.setupView(project, settingsProvider.getUnprotectedSettings())
             binding.currentProject.contentDescription =
                 getString(R.string.using_project, project.name)
             inflateListOfInActiveProjects(requireContext(), project)
@@ -70,7 +70,7 @@ class ProjectSettingsDialog : DialogFragment() {
         }
 
         binding.addProjectButton.setOnClickListener {
-            DialogUtils.showIfNotShowing(
+            DialogFragmentUtils.showIfNotShowing(
                 QrCodeProjectCreatorDialog::class.java,
                 requireActivity().supportFragmentManager
             )
@@ -82,7 +82,7 @@ class ProjectSettingsDialog : DialogFragment() {
             dismiss()
         }
 
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setView(binding.root)
             .create()
     }
@@ -103,7 +103,7 @@ class ProjectSettingsDialog : DialogFragment() {
                 switchProject(project)
             }
 
-            projectView.setupView(project, settingsProvider.getGeneralSettings(project.uuid))
+            projectView.setupView(project, settingsProvider.getUnprotectedSettings(project.uuid))
             projectView.contentDescription = getString(R.string.switch_to_project, project.name)
             binding.projectList.addView(projectView)
         }
@@ -113,7 +113,10 @@ class ProjectSettingsDialog : DialogFragment() {
         currentProjectViewModel.setCurrentProject(project)
 
         ActivityUtils.startActivityAndCloseAllOthers(requireActivity(), MainMenuActivity::class.java)
-        ToastUtils.showLongToast(getString(R.string.switched_project, project.name))
+        ToastUtils.showLongToast(
+            requireContext(),
+            getString(R.string.switched_project, project.name)
+        )
         dismiss()
     }
 }

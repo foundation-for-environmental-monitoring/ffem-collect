@@ -20,6 +20,8 @@
 
 package org.odk.collect.android.gdrive;
 
+import static org.odk.collect.android.gdrive.GoogleSheetsUploaderProgressDialog.GOOGLE_SHEETS_UPLOADER_PROGRESS_DIALOG_TAG;
+
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -31,6 +33,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.gms.auth.GoogleAuthException;
 import com.google.android.gms.auth.UserRecoverableAuthException;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.odk.collect.analytics.Analytics;
 import org.odk.collect.android.R;
@@ -38,15 +41,15 @@ import org.odk.collect.android.activities.CollectAbstractActivity;
 import org.odk.collect.android.activities.FormEntryActivity;
 import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.listeners.InstanceUploaderListener;
-import org.odk.collect.android.listeners.PermissionListener;
 import org.odk.collect.android.network.NetworkStateProvider;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.utilities.ArrayUtils;
 import org.odk.collect.android.utilities.DialogUtils;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.InstanceUploaderUtils;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.permissions.PermissionListener;
+import org.odk.collect.settings.keys.ProjectKeys;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -54,8 +57,6 @@ import java.util.HashMap;
 import javax.inject.Inject;
 
 import timber.log.Timber;
-
-import static org.odk.collect.android.gdrive.GoogleSheetsUploaderProgressDialog.GOOGLE_SHEETS_UPLOADER_PROGRESS_DIALOG_TAG;
 
 public class GoogleSheetsUploaderActivity extends CollectAbstractActivity implements InstanceUploaderListener, GoogleSheetsUploaderProgressDialog.OnSendingFormsCanceledListener {
 
@@ -137,7 +138,7 @@ public class GoogleSheetsUploaderActivity extends CollectAbstractActivity implem
         instanceGoogleSheetsUploaderTask.setRepositories(instancesRepositoryProvider.get(), formsRepositoryProvider.get(), settingsProvider);
 
         // ensure we have a google account selected
-        String googleUsername = settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_SELECTED_GOOGLE_ACCOUNT);
+        String googleUsername = settingsProvider.getUnprotectedSettings().getString(ProjectKeys.KEY_SELECTED_GOOGLE_ACCOUNT);
         if (googleUsername == null || googleUsername.equals("")) {
             showDialog(GOOGLE_USER_DIALOG);
         } else {
@@ -156,7 +157,7 @@ public class GoogleSheetsUploaderActivity extends CollectAbstractActivity implem
         if (!accountsManager.isAccountSelected()) {
             selectAccount();
         } else if (!connectivityProvider.isDeviceOnline()) {
-            ToastUtils.showShortToast("No network connection available.");
+            ToastUtils.showShortToast(this, "No network connection available.");
         } else {
             runTask();
         }
@@ -280,7 +281,7 @@ public class GoogleSheetsUploaderActivity extends CollectAbstractActivity implem
     @Override
     protected Dialog onCreateDialog(int id) {
         if (id == GOOGLE_USER_DIALOG) {
-            AlertDialog.Builder gudBuilder = new AlertDialog.Builder(this);
+            MaterialAlertDialogBuilder gudBuilder = new MaterialAlertDialogBuilder(this);
 
             gudBuilder.setTitle(getString(R.string.no_google_account));
             gudBuilder.setMessage(getString(R.string.google_set_account));
@@ -297,7 +298,7 @@ public class GoogleSheetsUploaderActivity extends CollectAbstractActivity implem
     }
 
     private void createAlertDialog(String message) {
-        alertDialog = new AlertDialog.Builder(this).create();
+        alertDialog = new MaterialAlertDialogBuilder(this).create();
         alertDialog.setTitle(getString(R.string.upload_results));
         alertDialog.setMessage(message);
         DialogInterface.OnClickListener quitListener = (dialog, i) -> {

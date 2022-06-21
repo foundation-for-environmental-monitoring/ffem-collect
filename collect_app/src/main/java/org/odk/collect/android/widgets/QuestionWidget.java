@@ -14,6 +14,12 @@
 
 package org.odk.collect.android.widgets;
 
+import static org.odk.collect.android.formentry.media.FormMediaUtils.getClipID;
+import static org.odk.collect.android.formentry.media.FormMediaUtils.getPlayColor;
+import static org.odk.collect.android.formentry.media.FormMediaUtils.getPlayableAudioURI;
+import static org.odk.collect.android.injection.DaggerUtils.getComponent;
+
+import android.app.Activity;
 import android.content.Context;
 import android.text.method.LinkMovementMethod;
 import android.util.TypedValue;
@@ -24,14 +30,14 @@ import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.javarosa.core.reference.InvalidReferenceException;
 import org.javarosa.core.reference.ReferenceManager;
 import org.javarosa.form.api.FormEntryPrompt;
-import org.odk.collect.android.R;
-import org.odk.collect.android.activities.FormEntryActivity;
 import org.odk.collect.analytics.Analytics;
+import org.odk.collect.android.R;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.audio.AudioHelper;
 import org.odk.collect.android.formentry.media.AudioHelperFactory;
@@ -40,20 +46,22 @@ import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.formentry.questions.QuestionTextSizeHelper;
 import org.odk.collect.android.javarosawrapper.FormController;
 import org.odk.collect.android.listeners.WidgetValueChangedListener;
-import org.odk.collect.android.permissions.PermissionsProvider;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.preferences.GuidanceHint;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.utilities.AnimationUtils;
 import org.odk.collect.android.utilities.Appearances;
 import org.odk.collect.android.utilities.FormEntryPromptUtils;
+import org.odk.collect.android.utilities.HtmlUtils;
+import org.odk.collect.android.utilities.MediaUtils;
 import org.odk.collect.android.utilities.ScreenUtils;
 import org.odk.collect.android.utilities.SoftKeyboardController;
-import org.odk.collect.android.utilities.HtmlUtils;
 import org.odk.collect.android.utilities.ThemeUtils;
 import org.odk.collect.android.utilities.ViewUtils;
 import org.odk.collect.android.widgets.interfaces.Widget;
 import org.odk.collect.android.widgets.items.SelectImageMapWidget;
+import org.odk.collect.imageloader.ImageLoader;
+import org.odk.collect.permissions.PermissionsProvider;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.settings.keys.ProjectKeys;
 
 import java.io.File;
 import java.util.Locale;
@@ -62,11 +70,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Inject;
 
 import timber.log.Timber;
-
-import static org.odk.collect.android.formentry.media.FormMediaUtils.getClipID;
-import static org.odk.collect.android.formentry.media.FormMediaUtils.getPlayColor;
-import static org.odk.collect.android.formentry.media.FormMediaUtils.getPlayableAudioURI;
-import static org.odk.collect.android.injection.DaggerUtils.getComponent;
 
 public abstract class QuestionWidget extends FrameLayout implements Widget {
 
@@ -107,11 +110,18 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
     @Inject
     SettingsProvider settingsProvider;
 
+    @Inject
+    protected
+    MediaUtils mediaUtils;
+
+    @Inject
+    ImageLoader imageLoader;
+
     public QuestionWidget(Context context, QuestionDetails questionDetails) {
         super(context);
         getComponent(context).inject(this);
         setId(View.generateViewId());
-        questionTextSizeHelper = new QuestionTextSizeHelper(settingsProvider.getGeneralSettings());
+        questionTextSizeHelper = new QuestionTextSizeHelper(settingsProvider.getUnprotectedSettings());
         this.audioHelper = audioHelperFactory.create(context);
 
         themeUtils = new ThemeUtils(context);
@@ -122,6 +132,7 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
         containerView = inflate(context, getLayout(), this).findViewById(R.id.question_widget_container);
 
         audioVideoImageTextLabel = containerView.findViewById(R.id.question_label);
+        setupQuestionLabel();
 
         // Brand change
         if (Appearances.hasAppearance(getFormEntryPrompt(), Appearances.EX)) {
@@ -146,8 +157,8 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
             addAnswerView(answerView);
         }
 
-        if (context instanceof FormEntryActivity && !questionDetails.isReadOnly()) {
-            registerToClearAnswerOnLongPress((FormEntryActivity) context, this);
+        if (context instanceof Activity && !questionDetails.isReadOnly()) {
+            registerToClearAnswerOnLongPress((Activity) context, this);
         }
         hideAnswerContainerIfNeeded();
     }
@@ -159,7 +170,7 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
      * rendering the widget. It is also passed the size to be used for question text.
      */
     @SuppressWarnings("PMD.EmptyMethodInAbstractClassShouldBeAbstract")
-    protected View onCreateAnswerView(Context context, FormEntryPrompt prompt, int answerFontSize) {
+    protected View onCreateAnswerView(@NonNull Context context, @NonNull FormEntryPrompt prompt, int answerFontSize) {
         return null;
     }
 
@@ -174,17 +185,18 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
         return R.layout.question_widget;
     }
 
-    private void setupQuestionLabel(AudioVideoImageTextLabel label, FormEntryPrompt prompt) {
-        label.setTag(getClipID(prompt));
-        label.setText(prompt.getLongText(), prompt.isRequired(), questionTextSizeHelper.getHeadline6());
+    private void setupQuestionLabel() {
+        audioVideoImageTextLabel.setTag(getClipID(formEntryPrompt));
+        audioVideoImageTextLabel.setText(formEntryPrompt.getLongText(), formEntryPrompt.isRequired(), questionTextSizeHelper.getHeadline6());
+        audioVideoImageTextLabel.setMediaUtils(mediaUtils);
 
-        String imageURI = this instanceof SelectImageMapWidget ? null : prompt.getImageText();
-        String videoURI = prompt.getSpecialFormQuestionText("video");
-        String bigImageURI = prompt.getSpecialFormQuestionText("big-image");
-        String playableAudioURI = getPlayableAudioURI(prompt, referenceManager);
+        String imageURI = this instanceof SelectImageMapWidget ? null : formEntryPrompt.getImageText();
+        String videoURI = formEntryPrompt.getSpecialFormQuestionText("video");
+        String bigImageURI = formEntryPrompt.getSpecialFormQuestionText("big-image");
+        String playableAudioURI = getPlayableAudioURI(formEntryPrompt, referenceManager);
         try {
             if (imageURI != null) {
-                audioVideoImageTextLabel.setImage(new File(referenceManager.deriveReference(imageURI).getLocalURI()));
+                audioVideoImageTextLabel.setImage(new File(referenceManager.deriveReference(imageURI).getLocalURI()), imageLoader);
             }
             if (bigImageURI != null) {
                 audioVideoImageTextLabel.setBigImage(new File(referenceManager.deriveReference(bigImageURI).getLocalURI()));
@@ -193,18 +205,18 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
                 audioVideoImageTextLabel.setVideo(new File(referenceManager.deriveReference(videoURI).getLocalURI()));
             }
             if (playableAudioURI != null) {
-                label.setAudio(playableAudioURI, audioHelper);
+                audioVideoImageTextLabel.setAudio(playableAudioURI, audioHelper);
             }
         } catch (InvalidReferenceException e) {
             Timber.d(e, "Invalid media reference due to %s ", e.getMessage());
         }
 
-        label.setPlayTextColor(getPlayColor(formEntryPrompt, themeUtils));
+        audioVideoImageTextLabel.setPlayTextColor(getPlayColor(formEntryPrompt, themeUtils));
     }
 
     private TextView setupGuidanceTextAndLayout(TextView guidanceTextView, FormEntryPrompt prompt) {
         TextView guidance;
-        GuidanceHint setting = GuidanceHint.get(settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_GUIDANCE_HINT));
+        GuidanceHint setting = GuidanceHint.get(settingsProvider.getUnprotectedSettings().getString(ProjectKeys.KEY_GUIDANCE_HINT));
 
         if (setting.equals(GuidanceHint.NO)) {
             return null;
@@ -222,7 +234,6 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
 
         if (setting.equals(GuidanceHint.YES)) {
             guidanceTextLayout.setVisibility(VISIBLE);
-            guidanceTextView.setText(guidanceHint);
         } else if (setting.equals(GuidanceHint.YES_COLLAPSED)) {
             guidanceTextLayout.setVisibility(expanded.get() ? VISIBLE : GONE);
 
@@ -376,7 +387,7 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
      * user long presses on it. Widget subclasses may override this if some or all of their
      * components need to intercept long presses.
      */
-    protected void registerToClearAnswerOnLongPress(FormEntryActivity activity, ViewGroup viewGroup) {
+    protected void registerToClearAnswerOnLongPress(Activity activity, ViewGroup viewGroup) {
         activity.registerForContextMenu(this);
     }
 

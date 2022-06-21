@@ -1,12 +1,5 @@
 package org.odk.collect.android.support.pages;
 
-import android.database.Cursor;
-
-import androidx.test.espresso.matcher.CursorMatchers;
-
-import org.odk.collect.android.R;
-import org.odk.collect.android.database.forms.DatabaseFormColumns;
-
 import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -21,7 +14,15 @@ import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.core.AllOf.allOf;
-import static org.odk.collect.android.support.CustomMatchers.withIndex;
+import static org.odk.collect.android.support.matchers.CustomMatchers.withIndex;
+
+import android.database.Cursor;
+
+import androidx.test.espresso.matcher.CursorMatchers;
+
+import org.odk.collect.android.R;
+import org.odk.collect.android.database.forms.DatabaseFormColumns;
+import org.odk.collect.android.support.WaitFor;
 
 public class FillBlankFormPage extends Page<FillBlankFormPage> {
 
@@ -74,7 +75,7 @@ public class FillBlankFormPage extends Page<FillBlankFormPage> {
         onData(allOf(is(instanceOf(Cursor.class)), CursorMatchers.withRowString(DatabaseFormColumns.DISPLAY_NAME, is(formName))))
                 .onChildView(withId(R.id.map_button))
                 .perform(click());
-        return new FormMapPage().assertOnPage();
+        return new FormMapPage(formName).assertOnPage();
     }
 
     public FormEntryPage clickOnForm(String formName) {
@@ -109,7 +110,7 @@ public class FillBlankFormPage extends Page<FillBlankFormPage> {
 
     public FillBlankFormPage assertFormExists(String formName) {
         // Seen problems with disk syncing not being waited for even though it's an AsyncTask
-        return waitFor(() -> {
+        return WaitFor.waitFor(() -> {
             assertTextNotDisplayed(R.string.no_items_display_forms);
             onData(withRowString(DatabaseFormColumns.DISPLAY_NAME, formName)).check(matches(isDisplayed()));
             return this;

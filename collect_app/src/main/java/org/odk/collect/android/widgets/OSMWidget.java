@@ -1,14 +1,18 @@
 package org.odk.collect.android.widgets;
 
+import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Color;
 import android.util.TypedValue;
 import android.view.View;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.javarosa.core.model.data.IAnswerData;
 import org.javarosa.core.model.data.StringData;
@@ -19,15 +23,13 @@ import org.odk.collect.android.R;
 import org.odk.collect.android.databinding.OsmWidgetAnswerBinding;
 import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.javarosawrapper.FormController;
-import org.odk.collect.android.utilities.ActivityAvailability;
 import org.odk.collect.android.utilities.FileUtils;
 import org.odk.collect.android.widgets.interfaces.WidgetDataReceiver;
 import org.odk.collect.android.widgets.utilities.WaitingForDataRegistry;
+import org.odk.collect.androidshared.system.IntentLauncher;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
 
 /**
  * Widget that allows the user to launch OpenMapKit to get an OSM Feature with a
@@ -45,12 +47,8 @@ public class OSMWidget extends QuestionWidget implements WidgetDataReceiver {
     public static final String FORM_FILE_NAME = "FORM_FILE_NAME";
     public static final String OSM_EDIT_FILE_NAME = "OSM_EDIT_FILE_NAME";
 
-    // button colors
-    private static final int OSM_GREEN = Color.rgb(126, 188, 111);
-    private static final int OSM_BLUE = Color.rgb(112, 146, 255);
-
     private final WaitingForDataRegistry waitingForDataRegistry;
-    private final ActivityAvailability activityAvailability;
+    private final IntentLauncher intentLauncher;
 
     private final List<OSMTag> osmRequiredTags;
     private final String instanceId;
@@ -59,10 +57,10 @@ public class OSMWidget extends QuestionWidget implements WidgetDataReceiver {
     private final int formId;
 
     public OSMWidget(Context context, QuestionDetails questionDetails, WaitingForDataRegistry waitingForDataRegistry,
-                     ActivityAvailability activityAvailability, FormController formController) {
+                     IntentLauncher intentLauncher, FormController formController) {
         super(context, questionDetails);
         this.waitingForDataRegistry = waitingForDataRegistry;
-        this.activityAvailability = activityAvailability;
+        this.intentLauncher = intentLauncher;
 
         formFileName = FileUtils.getFormBasenameFromMediaFolder(formController.getMediaFolder());
 
@@ -78,11 +76,8 @@ public class OSMWidget extends QuestionWidget implements WidgetDataReceiver {
 
         if (osmFileName != null) {
             binding.launchOpenMapKitButton.setText(getContext().getString(R.string.recapture_osm));
-            binding.launchOpenMapKitButton.setBackgroundColor(OSM_BLUE);
-
             binding.osmFileText.setText(osmFileName);
         } else {
-            binding.launchOpenMapKitButton.setBackgroundColor(OSM_GREEN);
             binding.osmFileHeaderText.setVisibility(View.GONE);
         }
     }
@@ -128,16 +123,14 @@ public class OSMWidget extends QuestionWidget implements WidgetDataReceiver {
             //send encode tag data structure to intent
             writeOsmRequiredTagsToExtras(launchIntent);
 
-            if (activityAvailability.isActivityAvailable(launchIntent)) {
-                waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
-                ((Activity) getContext()).startActivityForResult(launchIntent, RequestCodes.OSM_CAPTURE);
-            } else {
+            waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
+            intentLauncher.launchForResult((Activity) getContext(), launchIntent, RequestCodes.OSM_CAPTURE, () -> {
                 waitingForDataRegistry.cancelWaitingForData();
                 binding.errorText.setVisibility(View.VISIBLE);
-            }
-
+                return null;
+            });
         } catch (Exception ex) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext());
             builder.setTitle(R.string.alert);
             builder.setMessage(R.string.install_openmapkit);
             DialogInterface.OnClickListener okClickListener = (dialog, id) -> {
@@ -179,7 +172,6 @@ public class OSMWidget extends QuestionWidget implements WidgetDataReceiver {
     }
 
     private void onButtonClick() {
-        binding.launchOpenMapKitButton.setBackgroundColor(OSM_BLUE);
         binding.errorText.setVisibility(View.GONE);
         launchOpenMapKit();
     }

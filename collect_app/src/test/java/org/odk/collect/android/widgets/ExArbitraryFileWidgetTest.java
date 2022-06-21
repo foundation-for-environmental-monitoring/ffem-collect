@@ -1,23 +1,5 @@
 package org.odk.collect.android.widgets;
 
-import android.content.Intent;
-import android.view.View;
-
-import androidx.annotation.NonNull;
-
-import org.javarosa.core.model.data.StringData;
-import org.javarosa.xpath.parser.XPathSyntaxException;
-import org.junit.Test;
-import org.mockito.Mock;
-import org.odk.collect.android.exception.ExternalParamsException;
-import org.odk.collect.android.formentry.questions.QuestionDetails;
-import org.odk.collect.android.utilities.ActivityAvailability;
-import org.odk.collect.android.utilities.ExternalAppIntentProvider;
-import org.odk.collect.android.utilities.MediaUtils;
-import org.odk.collect.android.widgets.base.FileWidgetTest;
-import org.odk.collect.android.widgets.support.FakeQuestionMediaManager;
-import org.odk.collect.android.widgets.support.FakeWaitingForDataRegistry;
-
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -25,16 +7,45 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_FONT_SIZE;
 import static org.odk.collect.android.utilities.QuestionFontSizeUtils.DEFAULT_FONT_SIZE;
-import static org.robolectric.Shadows.shadowOf;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_FONT_SIZE;
+
+import android.view.View;
+
+import androidx.annotation.NonNull;
+
+import org.javarosa.core.model.data.StringData;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.Mock;
+import org.odk.collect.android.formentry.questions.QuestionDetails;
+import org.odk.collect.android.injection.config.AppDependencyModule;
+import org.odk.collect.android.support.CollectHelpers;
+import org.odk.collect.android.utilities.ApplicationConstants;
+import org.odk.collect.android.utilities.MediaUtils;
+import org.odk.collect.android.widgets.base.FileWidgetTest;
+import org.odk.collect.android.widgets.support.FakeQuestionMediaManager;
+import org.odk.collect.android.widgets.support.FakeWaitingForDataRegistry;
+import org.odk.collect.android.widgets.utilities.FileRequester;
+import org.odk.collect.androidshared.system.IntentLauncher;
 
 public class ExArbitraryFileWidgetTest extends FileWidgetTest<ExArbitraryFileWidget> {
     @Mock
-    MediaUtils mediaUtils;
+    FileRequester fileRequester;
 
-    @Mock
-    ExternalAppIntentProvider externalAppIntentProvider;
+    private MediaUtils mediaUtils;
+
+    @Before
+    public void setup() {
+        mediaUtils = mock(MediaUtils.class);
+        CollectHelpers.overrideAppDependencyModule(new AppDependencyModule() {
+            @Override
+            public MediaUtils providesMediaUtils(IntentLauncher intentLauncher) {
+                return mediaUtils;
+            }
+        });
+        when(mediaUtils.isAudioFile(any())).thenReturn(true);
+    }
 
     @Override
     public StringData getInitialAnswer() {
@@ -50,8 +61,8 @@ public class ExArbitraryFileWidgetTest extends FileWidgetTest<ExArbitraryFileWid
     @NonNull
     @Override
     public ExArbitraryFileWidget createWidget() {
-        return new ExArbitraryFileWidget(activity, new QuestionDetails(formEntryPrompt, "formAnalyticsID", readOnlyOverride),
-                mediaUtils, new FakeQuestionMediaManager(), new FakeWaitingForDataRegistry(), externalAppIntentProvider, new ActivityAvailability(activity));
+        return new ExArbitraryFileWidget(activity, new QuestionDetails(formEntryPrompt, readOnlyOverride),
+                new FakeQuestionMediaManager(), new FakeWaitingForDataRegistry(), fileRequester);
     }
 
     @Test
@@ -62,7 +73,7 @@ public class ExArbitraryFileWidgetTest extends FileWidgetTest<ExArbitraryFileWid
 
     @Test
     public void whenFontSizeChanged_CustomFontSizeShouldBeUsed() {
-        settingsProvider.getGeneralSettings().save(KEY_FONT_SIZE, "30");
+        settingsProvider.getUnprotectedSettings().save(KEY_FONT_SIZE, "30");
 
         assertThat((int) getWidget().binding.exArbitraryFileButton.getTextSize(), is(29));
         assertThat((int) getWidget().binding.exArbitraryFileAnswerText.getTextSize(), is(29));
@@ -83,11 +94,9 @@ public class ExArbitraryFileWidgetTest extends FileWidgetTest<ExArbitraryFileWid
     }
 
     @Test
-    public void whenClickingOnButton_externalAppShouldBeLaunchedByIntent() throws ExternalParamsException, XPathSyntaxException {
-        Intent intent = mock(Intent.class);
-        when(externalAppIntentProvider.getIntentToRunExternalApp(any(), any(), any(), any())).thenReturn(intent);
+    public void whenClickingOnButton_exWidgetIntentLauncherShouldBeStarted() {
         getWidget().binding.exArbitraryFileButton.performClick();
-        assertThat(shadowOf(activity).getNextStartedActivity(), is(intent));
+        verify(fileRequester).launch(activity, ApplicationConstants.RequestCodes.EX_ARBITRARY_FILE_CHOOSER, formEntryPrompt);
     }
 
     @Test

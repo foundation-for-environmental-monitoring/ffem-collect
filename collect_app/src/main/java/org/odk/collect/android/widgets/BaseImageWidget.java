@@ -16,13 +16,13 @@
 
 package org.odk.collect.android.widgets;
 
+import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createAnswerImageView;
+
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.net.Uri;
-import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,22 +36,19 @@ import org.javarosa.core.model.data.IAnswerData;
 import org.javarosa.core.model.data.StringData;
 import org.javarosa.core.reference.InvalidReferenceException;
 import org.odk.collect.android.R;
-import org.odk.collect.android.activities.DrawActivity;
+import org.odk.collect.android.draw.DrawActivity;
 import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.utilities.ApplicationConstants;
-import org.odk.collect.android.utilities.FileUtils;
-import org.odk.collect.android.utilities.MediaUtils;
-import org.odk.collect.android.utilities.MultiClickGuard;
 import org.odk.collect.android.utilities.QuestionMediaManager;
 import org.odk.collect.android.widgets.interfaces.FileWidget;
 import org.odk.collect.android.widgets.interfaces.WidgetDataReceiver;
 import org.odk.collect.android.widgets.utilities.WaitingForDataRegistry;
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
+import org.odk.collect.imageloader.GlideImageLoader;
 
 import java.io.File;
 
 import timber.log.Timber;
-
-import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createAnswerImageView;
 
 public abstract class BaseImageWidget extends QuestionWidget implements FileWidget, WidgetDataReceiver {
 
@@ -66,15 +63,13 @@ public abstract class BaseImageWidget extends QuestionWidget implements FileWidg
 
     private final WaitingForDataRegistry waitingForDataRegistry;
     private final QuestionMediaManager questionMediaManager;
-    private final MediaUtils mediaUtils;
     protected final String tmpImageFilePath;
 
     public BaseImageWidget(Context context, QuestionDetails prompt, QuestionMediaManager questionMediaManager,
-                           WaitingForDataRegistry waitingForDataRegistry, MediaUtils mediaUtils, String tmpImageFilePath) {
+                           WaitingForDataRegistry waitingForDataRegistry, String tmpImageFilePath) {
         super(context, prompt);
         this.questionMediaManager = questionMediaManager;
         this.waitingForDataRegistry = waitingForDataRegistry;
-        this.mediaUtils = mediaUtils;
         this.tmpImageFilePath = tmpImageFilePath;
     }
 
@@ -140,25 +135,27 @@ public abstract class BaseImageWidget extends QuestionWidget implements FileWidg
         answerLayout.removeView(imageView);
 
         if (binaryName != null) {
-            DisplayMetrics metrics = getContext().getResources().getDisplayMetrics();
-            int screenWidth = metrics.widthPixels;
-            int screenHeight = metrics.heightPixels;
-
             File f = getFile();
             if (f != null && f.exists()) {
-                Bitmap bmp = FileUtils.getBitmapScaledToDisplay(f, screenHeight, screenWidth);
-                if (bmp == null) {
-                    errorTextView.setVisibility(View.VISIBLE);
-                } else {
-                    imageView = createAnswerImageView(getContext(), bmp);
-                    imageView.setOnClickListener(v -> {
-                        if (imageClickHandler != null) {
-                            imageClickHandler.clickImage("viewImage");
-                        }
-                    });
+                imageView = createAnswerImageView(getContext());
+                answerLayout.addView(imageView);
+                imageLoader.loadImage(imageView, f, ImageView.ScaleType.FIT_CENTER, new GlideImageLoader.ImageLoaderCallback() {
+                    @Override
+                    public void onLoadFailed() {
+                        answerLayout.removeView(imageView);
+                        imageView = null;
+                        errorTextView.setVisibility(View.VISIBLE);
+                    }
 
-                    answerLayout.addView(imageView);
-                }
+                    @Override
+                    public void onLoadSucceeded() {
+                        imageView.setOnClickListener(v -> {
+                            if (imageClickHandler != null) {
+                                imageClickHandler.clickImage("viewImage");
+                            }
+                        });
+                    }
+                });
             }
         }
     }

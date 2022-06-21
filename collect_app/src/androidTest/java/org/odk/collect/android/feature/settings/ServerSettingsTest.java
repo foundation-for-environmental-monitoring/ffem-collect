@@ -1,5 +1,8 @@
 package org.odk.collect.android.feature.settings;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Rule;
@@ -7,16 +10,13 @@ import org.junit.Test;
 import org.junit.rules.RuleChain;
 import org.junit.runner.RunWith;
 import org.odk.collect.android.R;
-import org.odk.collect.android.RecordedIntentsRule;
 import org.odk.collect.android.gdrive.sheets.DriveHelper;
-import org.odk.collect.android.support.CollectTestRule;
 import org.odk.collect.android.support.TestDependencies;
-import org.odk.collect.android.support.TestRuleChain;
-import org.odk.collect.android.support.pages.ProjectSettingsPage;
 import org.odk.collect.android.support.pages.MainMenuPage;
-
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
+import org.odk.collect.android.support.pages.ProjectSettingsPage;
+import org.odk.collect.android.support.rules.CollectTestRule;
+import org.odk.collect.android.support.rules.TestRuleChain;
+import org.odk.collect.androidtest.RecordedIntentsRule;
 
 @RunWith(AndroidJUnit4.class)
 public class ServerSettingsTest {
@@ -36,8 +36,8 @@ public class ServerSettingsTest {
         testDependencies.server.addForm("One Question", "one-question", "1", "one-question.xml");
 
         new MainMenuPage().assertOnPage()
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .clickServerSettings()
                 .clickOnURL()
                 .inputText(testDependencies.server.getURL())
@@ -56,8 +56,8 @@ public class ServerSettingsTest {
 
                 .clickGetBlankForm()
                 .clickGetSelected()
-                .assertText("One Question (Version:: 1 ID: one-question) - Success")
-                .clickOK(new MainMenuPage());
+                .assertMessage("All downloads succeeded!")
+                .clickOKOnDialog(new MainMenuPage());
     }
 
     /**
@@ -69,8 +69,8 @@ public class ServerSettingsTest {
     @Test
     public void selectingGoogleAccount_showsGoogleAccountSettings() {
         new MainMenuPage().assertOnPage()
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .clickServerSettings()
                 .clickOnServerType()
                 .clickOnString(R.string.server_platform_google_sheets)

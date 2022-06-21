@@ -2,9 +2,7 @@ package org.odk.collect.android.utilities;
 
 import android.database.SQLException;
 
-import org.odk.collect.analytics.Analytics;
 import org.odk.collect.android.R;
-import org.odk.collect.android.analytics.AnalyticsEvents;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.formmanagement.DiskFormsSynchronizer;
 import org.odk.collect.android.injection.DaggerUtils;
@@ -22,6 +20,8 @@ import java.util.LinkedList;
 import java.util.List;
 
 import timber.log.Timber;
+
+import static org.odk.collect.strings.localization.LocalizedApplicationKt.getLocalizedString;
 
 public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
 
@@ -162,7 +162,6 @@ public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
                         // insert failures are OK and expected if multiple
                         // DiskSync scanners are active.
                         formsRepository.save(form);
-                        Analytics.log(AnalyticsEvents.IMPORT_FORM);
                     } catch (SQLException e) {
                         Timber.i("[%d] %s", instance, e.toString());
                     }
@@ -171,7 +170,7 @@ public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
             if (errors.length() != 0) {
                 statusMessage = errors.toString();
             } else {
-                Timber.d(TranslationHandler.getString(Collect.getInstance(), R.string.finished_disk_scan));
+                Timber.d(getLocalizedString(Collect.getInstance(), R.string.finished_disk_scan));
             }
             return statusMessage;
         } finally {
@@ -224,7 +223,7 @@ public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
             builder.displayName(title);
         } else {
             throw new IllegalArgumentException(
-                    TranslationHandler.getString(Collect.getInstance(), R.string.xform_parse_error,
+                    getLocalizedString(Collect.getInstance(), R.string.xform_parse_error,
                             formDefFile.getName(), "title"));
         }
         String formid = fields.get(FileUtils.FORMID);
@@ -232,7 +231,7 @@ public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
             builder.formId(formid);
         } else {
             throw new IllegalArgumentException(
-                    TranslationHandler.getString(Collect.getInstance(), R.string.xform_parse_error,
+                    getLocalizedString(Collect.getInstance(), R.string.xform_parse_error,
                             formDefFile.getName(), "id"));
         }
         String version = fields.get(FileUtils.VERSION);
@@ -245,7 +244,7 @@ public class FormsDirDiskFormsSynchronizer implements DiskFormsSynchronizer {
                 builder.submissionUri(submission);
             } else {
                 throw new IllegalArgumentException(
-                        TranslationHandler.getString(Collect.getInstance(), R.string.xform_parse_error,
+                        getLocalizedString(Collect.getInstance(), R.string.xform_parse_error,
                                 formDefFile.getName(), "submission url"));
             }
         }

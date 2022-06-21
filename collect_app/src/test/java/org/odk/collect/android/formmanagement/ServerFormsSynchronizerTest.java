@@ -36,7 +36,7 @@ public class ServerFormsSynchronizerTest {
     @Test
     public void downloadsNewForms() throws Exception {
         when(serverFormDetailsFetcher.fetchFormDetails()).thenReturn(asList(
-                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "md5:form-1-hash", true, false, null)
+                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "form-1-hash", true, false, null)
         ));
 
         synchronizer.synchronize();
@@ -46,7 +46,7 @@ public class ServerFormsSynchronizerTest {
     @Test
     public void downloadsUpdatedForms() throws Exception {
         when(serverFormDetailsFetcher.fetchFormDetails()).thenReturn(asList(
-                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "md5:form-1-hash", false, true, null)
+                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "form-1-hash", false, true, null)
         ));
 
         synchronizer.synchronize();
@@ -63,7 +63,7 @@ public class ServerFormsSynchronizerTest {
                 .build());
 
         when(serverFormDetailsFetcher.fetchFormDetails()).thenReturn(asList(
-                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "md5:form-1-hash", false, false, null)
+                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "form-1-hash", false, false, null)
         ));
 
         synchronizer.synchronize();
@@ -73,7 +73,7 @@ public class ServerFormsSynchronizerTest {
     @Test
     public void doesNotDownloadExistingForms() throws Exception {
         when(serverFormDetailsFetcher.fetchFormDetails()).thenReturn(asList(
-                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "md5:form-1-hash", false, false, null)
+                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "form-1-hash", false, false, null)
         ));
 
         synchronizer.synchronize();
@@ -95,14 +95,14 @@ public class ServerFormsSynchronizerTest {
     @Test
     public void whenDownloadingFormThrowsAnError_throwsErrorAndDownloadsOtherForms() throws Exception {
         List<ServerFormDetails> serverForms = asList(
-                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "md5:form-1-hash", true, false, null),
-                new ServerFormDetails("form-2", "http://example.com/form-2", "form-2", "server", "md5:form-2-hash", true, false, null)
+                new ServerFormDetails("form-1", "http://example.com/form-1", "form-1", "server", "form-1-hash", true, false, null),
+                new ServerFormDetails("form-2", "http://example.com/form-2", "form-2", "server", "form-2-hash", true, false, null)
         );
 
         when(serverFormDetailsFetcher.fetchFormDetails()).thenReturn(serverForms);
 
         FormDownloader formDownloader = mock(FormDownloader.class);
-        doThrow(new FormDownloadException()).when(formDownloader).downloadForm(serverForms.get(0), null, null);
+        doThrow(new FormDownloadException.FormSourceError(new FormSourceException.FetchError())).when(formDownloader).downloadForm(serverForms.get(0), null, null);
 
         ServerFormsSynchronizer synchronizer = new ServerFormsSynchronizer(serverFormDetailsFetcher, formsRepository, instancesRepository, formDownloader);
 

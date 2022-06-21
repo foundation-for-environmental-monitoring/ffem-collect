@@ -1,37 +1,23 @@
 package org.odk.collect.android.formmanagement
 
 import android.content.Context
-import org.odk.collect.analytics.Analytics
-import org.odk.collect.android.R
-import org.odk.collect.android.analytics.AnalyticsUtils
 import org.odk.collect.android.external.FormsContract
 import org.odk.collect.android.formmanagement.matchexactly.ServerFormsSynchronizer
 import org.odk.collect.android.formmanagement.matchexactly.SyncStatusAppState
 import org.odk.collect.android.notifications.Notifier
-import org.odk.collect.android.preferences.keys.ProjectKeys
-import org.odk.collect.android.preferences.source.SettingsProvider
-import org.odk.collect.android.storage.StoragePathProvider
-import org.odk.collect.android.storage.StorageSubdirectory
-import org.odk.collect.android.utilities.ChangeLockProvider
+import org.odk.collect.android.projects.ProjectDependencyProvider
+import org.odk.collect.android.projects.ProjectDependencyProviderFactory
 import org.odk.collect.android.utilities.FormsDirDiskFormsSynchronizer
-import org.odk.collect.android.utilities.FormsRepositoryProvider
-import org.odk.collect.android.utilities.InstancesRepositoryProvider
-import org.odk.collect.android.utilities.TranslationHandler
 import org.odk.collect.forms.FormSourceException
+import org.odk.collect.settings.keys.ProjectKeys
 import java.io.File
 import java.util.stream.Collectors
 
 class FormsUpdater(
     private val context: Context,
     private val notifier: Notifier,
-    private val analytics: Analytics,
-    private val storagePathProvider: StoragePathProvider,
-    private val settingsProvider: SettingsProvider,
-    private val formsRepositoryProvider: FormsRepositoryProvider,
-    private val formSourceProvider: FormSourceProvider,
     private val syncStatusAppState: SyncStatusAppState,
-    private val instancesRepositoryProvider: InstancesRepositoryProvider,
-    private val changeLockProvider: ChangeLockProvider
+    private val projectDependencyProviderFactory: ProjectDependencyProviderFactory
 ) {
 
     /**
@@ -39,11 +25,11 @@ class FormsUpdater(
      * disabled the user will just be notified that there are updates available.
      */
     fun downloadUpdates(projectId: String) {
-        val sandbox = getProjectSandbox(projectId)
+        val sandbox = projectDependencyProviderFactory.create(projectId)
 
         val diskFormsSynchronizer = diskFormsSynchronizer(sandbox)
         val serverFormsDetailsFetcher = serverFormsDetailsFetcher(sandbox, diskFormsSynchronizer)
-        val formDownloader = formDownloader(sandbox, analytics)
+        val formDownloader = formDownloader(sandbox)
 
         try {
             val serverForms: List<ServerFormDetails> = serverFormsDetailsFetcher.fetchFormDetails()
@@ -56,14 +42,12 @@ class FormsUpdater(
                     val results = formUpdateDownloader.downloadUpdates(
                         updatedForms,
                         sandbox.formsLock,
-                        formDownloader,
-                        TranslationHandler.getString(context, R.string.success),
-                        TranslationHandler.getString(context, R.string.failure)
+                        formDownloader
                     )
 
-                    notifier.onUpdatesDownloaded(results)
+                    notifier.onUpdatesDownloaded(results, projectId)
                 } else {
-                    notifier.onUpdatesAvailable(updatedForms)
+                    notifier.onUpdatesAvailable(updatedForms, projectId)
                 }
             }
 
@@ -77,12 +61,13 @@ class FormsUpdater(
      * Downloads new forms, updates existing forms and deletes forms that are no longer part of
      * the project's form list.
      */
-    fun matchFormsWithServer(projectId: String): Boolean {
-        val sandbox = getProjectSandbox(projectId)
+    @JvmOverloads
+    fun matchFormsWithServer(projectId: String, notify: Boolean = true): Boolean {
+        val sandbox = projectDependencyProviderFactory.create(projectId)
 
         val diskFormsSynchronizer = diskFormsSynchronizer(sandbox)
         val serverFormsDetailsFetcher = serverFormsDetailsFetcher(sandbox, diskFormsSynchronizer)
-        val formDownloader = formDownloader(sandbox, analytics)
+        val formDownloader = formDownloader(sandbox)
 
         val serverFormsSynchronizer = ServerFormsSynchronizer(
             serverFormsDetailsFetcher,
@@ -98,84 +83,50 @@ class FormsUpdater(
                 val exception = try {
                     serverFormsSynchronizer.synchronize()
                     syncStatusAppState.finishSync(projectId, null)
-                    notifier.onSync(null)
+                    if (notify) {
+                        notifier.onSync(null, projectId)
+                    }
                     null
                 } catch (e: FormSourceException) {
                     syncStatusAppState.finishSync(projectId, e)
-                    notifier.onSync(e)
+                    if (notify) {
+                        notifier.onSync(e, projectId)
+                    }
                     e
                 }
 
-                AnalyticsUtils.logMatchExactlyCompleted(analytics, exception)
                 exception == null
             } else {
                 false
             }
         }
     }
-
-    private fun getProjectSandbox(projectId: String) = ProjectSandbox(
-        projectId,
-        settingsProvider,
-        formsRepositoryProvider,
-        instancesRepositoryProvider,
-        storagePathProvider,
-        changeLockProvider,
-        formSourceProvider
-    )
 }
 
-/**
- * Provides all the basic/building block dependencies needed when performing logic inside a
- * project.
- */
-private class ProjectSandbox(
-    private val projectId: String,
-    private val settingsProvider: SettingsProvider,
-    private val formsRepositoryProvider: FormsRepositoryProvider,
-    private val instancesRepositoryProvider: InstancesRepositoryProvider,
-    private val storagePathProvider: StoragePathProvider,
-    private val changeLockProvider: ChangeLockProvider,
-    private val formSourceProvider: FormSourceProvider
-) {
-
-    val generalSettings by lazy { settingsProvider.getGeneralSettings(projectId) }
-    val formsRepository by lazy { formsRepositoryProvider.get(projectId) }
-    val instancesRepository by lazy { instancesRepositoryProvider.get(projectId) }
-    val formSource by lazy { formSourceProvider.get(projectId) }
-    val formsLock by lazy { changeLockProvider.getFormLock(projectId) }
-    val formsDir by lazy { storagePathProvider.getOdkDirPath(StorageSubdirectory.FORMS, projectId) }
-    val cacheDir by lazy { storagePathProvider.getOdkDirPath(StorageSubdirectory.CACHE, projectId) }
-}
-
-private fun formDownloader(
-    projectSandbox: ProjectSandbox,
-    analytics: Analytics
-): ServerFormDownloader {
+private fun formDownloader(projectDependencyProvider: ProjectDependencyProvider): ServerFormDownloader {
     return ServerFormDownloader(
-        projectSandbox.formSource,
-        projectSandbox.formsRepository,
-        File(projectSandbox.cacheDir),
-        projectSandbox.formsDir,
-        FormMetadataParser(),
-        analytics
+        projectDependencyProvider.formSource,
+        projectDependencyProvider.formsRepository,
+        File(projectDependencyProvider.cacheDir),
+        projectDependencyProvider.formsDir,
+        FormMetadataParser()
     )
 }
 
 private fun serverFormsDetailsFetcher(
-    projectSandbox: ProjectSandbox,
+    projectDependencyProvider: ProjectDependencyProvider,
     diskFormsSynchronizer: FormsDirDiskFormsSynchronizer
 ): ServerFormsDetailsFetcher {
     return ServerFormsDetailsFetcher(
-        projectSandbox.formsRepository,
-        projectSandbox.formSource,
+        projectDependencyProvider.formsRepository,
+        projectDependencyProvider.formSource,
         diskFormsSynchronizer
     )
 }
 
-private fun diskFormsSynchronizer(projectSandbox: ProjectSandbox): FormsDirDiskFormsSynchronizer {
+private fun diskFormsSynchronizer(projectDependencyProvider: ProjectDependencyProvider): FormsDirDiskFormsSynchronizer {
     return FormsDirDiskFormsSynchronizer(
-        projectSandbox.formsRepository,
-        projectSandbox.formsDir
+        projectDependencyProvider.formsRepository,
+        projectDependencyProvider.formsDir
     )
 }

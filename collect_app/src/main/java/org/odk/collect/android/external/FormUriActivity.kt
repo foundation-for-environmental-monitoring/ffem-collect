@@ -1,9 +1,10 @@
 package org.odk.collect.android.external
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.odk.collect.analytics.Analytics
 import org.odk.collect.android.R
 import org.odk.collect.android.activities.FormEntryActivity
@@ -11,11 +12,10 @@ import org.odk.collect.android.analytics.AnalyticsEvents
 import org.odk.collect.android.injection.DaggerUtils
 import org.odk.collect.android.projects.CurrentProjectProvider
 import org.odk.collect.android.utilities.ApplicationConstants
-import org.odk.collect.android.utilities.ThemeUtils
 import org.odk.collect.projects.ProjectsRepository
 import javax.inject.Inject
 
-class FormUriActivity : Activity() {
+class FormUriActivity : ComponentActivity() {
 
     @Inject
     lateinit var currentProjectProvider: CurrentProjectProvider
@@ -23,31 +23,48 @@ class FormUriActivity : Activity() {
     @Inject
     lateinit var projectsRepository: ProjectsRepository
 
+    private val openForm =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            setResult(it.resultCode, it.data)
+            finish()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DaggerUtils.getComponent(this).inject(this)
-        setTheme(ThemeUtils(this).appTheme)
 
-        val firstProject = projectsRepository.getAll().first()
-        val uri = intent.data
-        val uriProjectId = uri?.getQueryParameter("projectId")
-        val projectId = uriProjectId ?: firstProject.uuid
-
-        logAnalytics(uriProjectId)
-
-        if (projectId == currentProjectProvider.getCurrentProject().uuid) {
-            startActivity(
-                Intent(this, FormEntryActivity::class.java).also {
-                    it.data = uri
-                    intent.extras?.let { sourceExtras -> it.putExtras(sourceExtras) }
-                }
-            )
-        } else {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.wrong_project_selected_for_form)
+        val projects = projectsRepository.getAll()
+        if (projects.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.app_not_configured)
                 .setPositiveButton(R.string.ok) { _, _ -> finish() }
                 .create()
                 .show()
+        } else {
+            val firstProject = projects.first()
+            val uri = intent.data
+            val uriProjectId = uri?.getQueryParameter("projectId")
+            val projectId = uriProjectId ?: firstProject.uuid
+
+            logAnalytics(uriProjectId)
+
+            if (projectId == currentProjectProvider.getCurrentProject().uuid) {
+                openForm.launch(
+                    Intent(this, FormEntryActivity::class.java).also {
+                        it.action = intent.action
+                        it.data = uri
+                        intent.extras?.let { sourceExtras -> it.putExtras(sourceExtras) }
+                    },
+                )
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.wrong_project_selected_for_form)
+                    .setPositiveButton(R.string.ok) { _, _ ->
+                        finish()
+                    }
+                    .create()
+                    .show()
+            }
         }
     }
 

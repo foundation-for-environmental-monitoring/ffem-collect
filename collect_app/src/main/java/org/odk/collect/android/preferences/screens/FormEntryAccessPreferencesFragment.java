@@ -1,5 +1,13 @@
 package org.odk.collect.android.preferences.screens;
 
+import static org.odk.collect.android.fragments.dialogs.MovingBackwardsDialog.MOVING_BACKWARDS_DIALOG_TAG;
+import static org.odk.collect.settings.keys.ProjectKeys.CONSTRAINT_BEHAVIOR_ON_SWIPE;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.ALLOW_OTHER_WAYS_OF_EDITING_FORM;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_EDIT_SAVED;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_JUMP_TO;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_MOVING_BACKWARDS;
+import static org.odk.collect.settings.keys.ProtectedProjectKeys.KEY_SAVE_MID;
+
 import android.os.Bundle;
 
 import androidx.preference.CheckBoxPreference;
@@ -8,15 +16,7 @@ import org.odk.collect.android.R;
 import org.odk.collect.android.activities.CollectAbstractActivity;
 import org.odk.collect.android.fragments.dialogs.MovingBackwardsDialog;
 import org.odk.collect.android.fragments.dialogs.SimpleDialog;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-
-import static org.odk.collect.android.fragments.dialogs.MovingBackwardsDialog.MOVING_BACKWARDS_DIALOG_TAG;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.ALLOW_OTHER_WAYS_OF_EDITING_FORM;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_EDIT_SAVED;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_JUMP_TO;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_MOVING_BACKWARDS;
-import static org.odk.collect.android.preferences.keys.ProtectedProjectKeys.KEY_SAVE_MID;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.CONSTRAINT_BEHAVIOR_ON_SWIPE;
+import org.odk.collect.settings.keys.ProjectKeys;
 
 public class FormEntryAccessPreferencesFragment extends BaseAdminPreferencesFragment {
 
@@ -34,16 +34,16 @@ public class FormEntryAccessPreferencesFragment extends BaseAdminPreferencesFrag
             }
             return true;
         });
-        findPreference(KEY_JUMP_TO).setEnabled(settingsProvider.getAdminSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
-        findPreference(KEY_SAVE_MID).setEnabled(settingsProvider.getAdminSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
+        findPreference(KEY_JUMP_TO).setEnabled(settingsProvider.getProtectedSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
+        findPreference(KEY_SAVE_MID).setEnabled(settingsProvider.getProtectedSettings().getBoolean(ALLOW_OTHER_WAYS_OF_EDITING_FORM));
     }
 
     public void preventOtherWaysOfEditingForm() {
-        settingsProvider.getAdminSettings().save(ALLOW_OTHER_WAYS_OF_EDITING_FORM, false);
-        settingsProvider.getAdminSettings().save(KEY_EDIT_SAVED, false);
-        settingsProvider.getAdminSettings().save(KEY_SAVE_MID, false);
-        settingsProvider.getAdminSettings().save(KEY_JUMP_TO, false);
-        settingsProvider.getGeneralSettings().save(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR, CONSTRAINT_BEHAVIOR_ON_SWIPE);
+        settingsProvider.getProtectedSettings().save(ALLOW_OTHER_WAYS_OF_EDITING_FORM, false);
+        settingsProvider.getProtectedSettings().save(KEY_EDIT_SAVED, false);
+        settingsProvider.getProtectedSettings().save(KEY_SAVE_MID, false);
+        settingsProvider.getProtectedSettings().save(KEY_JUMP_TO, false);
+        settingsProvider.getUnprotectedSettings().save(ProjectKeys.KEY_CONSTRAINT_BEHAVIOR, CONSTRAINT_BEHAVIOR_ON_SWIPE);
 
         findPreference(KEY_JUMP_TO).setEnabled(false);
         findPreference(KEY_SAVE_MID).setEnabled(false);
@@ -53,7 +53,7 @@ public class FormEntryAccessPreferencesFragment extends BaseAdminPreferencesFrag
     }
 
     private void onMovingBackwardsEnabled() {
-        settingsProvider.getAdminSettings().save(ALLOW_OTHER_WAYS_OF_EDITING_FORM, true);
+        settingsProvider.getProtectedSettings().save(ALLOW_OTHER_WAYS_OF_EDITING_FORM, true);
         findPreference(KEY_JUMP_TO).setEnabled(true);
         findPreference(KEY_SAVE_MID).setEnabled(true);
     }

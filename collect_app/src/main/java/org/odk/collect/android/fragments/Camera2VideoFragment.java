@@ -36,8 +36,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
-import androidx.annotation.NonNull;
-import androidx.legacy.app.FragmentCompat;
 import android.util.Size;
 import android.util.SparseIntArray;
 import android.view.LayoutInflater;
@@ -46,11 +44,14 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
+import androidx.legacy.app.FragmentCompat;
+
 import org.odk.collect.android.R;
 import org.odk.collect.android.fragments.dialogs.ErrorDialog;
 import org.odk.collect.android.storage.StoragePathProvider;
-import org.odk.collect.android.utilities.MultiClickGuard;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
 
 import java.io.File;
 import java.io.IOException;
@@ -369,7 +370,7 @@ public class Camera2VideoFragment extends Fragment
             mediaRecorder = new MediaRecorder();
             manager.openCamera(cameraId, stateCallback, null);
         } catch (CameraAccessException e) {
-            ToastUtils.showShortToast("Cannot access the camera.");
+            ToastUtils.showShortToast(getActivity(), "Cannot access the camera.");
             activity.finish();
         } catch (NullPointerException e) {
             // Currently an NPE is thrown when the Camera2API is used but not supported on the
@@ -430,7 +431,7 @@ public class Camera2VideoFragment extends Fragment
                         public void onConfigureFailed(@NonNull CameraCaptureSession session) {
                             Activity activity = getActivity();
                             if (null != activity) {
-                                ToastUtils.showShortToast("Failed");
+                                ToastUtils.showShortToast(getActivity(), "Failed");
                             }
                         }
                     }, backgroundHandler);
@@ -559,7 +560,7 @@ public class Camera2VideoFragment extends Fragment
 
                             // Start recording
                             mediaRecorder.start();
-                            ToastUtils.showLongToast(getActivity().getString(R.string.stop_video_capture_instruction));
+                            ToastUtils.showLongToast(getActivity(), getActivity().getString(R.string.stop_video_capture_instruction));
                         }
                     });
                 }
@@ -568,7 +569,7 @@ public class Camera2VideoFragment extends Fragment
                 public void onConfigureFailed(@NonNull CameraCaptureSession cameraCaptureSession) {
                     Activity activity = getActivity();
                     if (null != activity) {
-                        ToastUtils.showShortToast("Failed");
+                        ToastUtils.showShortToast(getActivity(), "Failed");
                     }
                 }
             }, backgroundHandler);

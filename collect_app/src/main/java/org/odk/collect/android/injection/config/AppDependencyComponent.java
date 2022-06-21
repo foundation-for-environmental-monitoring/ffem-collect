@@ -4,6 +4,7 @@ import android.app.Application;
 
 import org.javarosa.core.reference.ReferenceManager;
 import org.odk.collect.analytics.Analytics;
+import org.odk.collect.android.activities.AboutActivity;
 import org.odk.collect.android.activities.CollectAbstractActivity;
 import org.odk.collect.android.activities.DeleteSavedFormActivity;
 import org.odk.collect.android.activities.FillBlankFormActivity;
@@ -12,13 +13,10 @@ import org.odk.collect.android.activities.FormDownloadListActivity;
 import org.odk.collect.android.activities.FormEntryActivity;
 import org.odk.collect.android.activities.FormHierarchyActivity;
 import org.odk.collect.android.activities.FormMapActivity;
-import org.odk.collect.android.activities.GeoPointMapActivity;
-import org.odk.collect.android.activities.GeoPolyActivity;
 import org.odk.collect.android.activities.InstanceChooserList;
 import org.odk.collect.android.activities.InstanceUploaderActivity;
 import org.odk.collect.android.activities.InstanceUploaderListActivity;
 import org.odk.collect.android.activities.MainMenuActivity;
-import org.odk.collect.android.activities.SplashScreenActivity;
 import org.odk.collect.android.adapters.InstanceUploaderAdapter;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.application.initialization.ApplicationInitializer;
@@ -28,10 +26,11 @@ import org.odk.collect.android.audio.AudioRecordingErrorDialogFragment;
 import org.odk.collect.android.backgroundwork.AutoSendTaskSpec;
 import org.odk.collect.android.backgroundwork.AutoUpdateTaskSpec;
 import org.odk.collect.android.backgroundwork.SyncFormsTaskSpec;
-import org.odk.collect.android.configure.SettingsImporter;
 import org.odk.collect.android.configure.qr.QRCodeScannerFragment;
 import org.odk.collect.android.configure.qr.QRCodeTabsActivity;
 import org.odk.collect.android.configure.qr.ShowQRCodeFragment;
+import org.odk.collect.android.draw.DrawActivity;
+import org.odk.collect.android.draw.PenColorPickerDialog;
 import org.odk.collect.android.external.AndroidShortcutsActivity;
 import org.odk.collect.android.external.FormUriActivity;
 import org.odk.collect.android.external.FormsProvider;
@@ -49,12 +48,12 @@ import org.odk.collect.android.fragments.BarCodeScannerFragment;
 import org.odk.collect.android.fragments.BlankFormListFragment;
 import org.odk.collect.android.fragments.MapBoxInitializationFragment;
 import org.odk.collect.android.fragments.SavedFormListFragment;
+import org.odk.collect.android.fragments.dialogs.FormsDownloadResultDialog;
 import org.odk.collect.android.fragments.dialogs.SelectMinimalDialog;
 import org.odk.collect.android.gdrive.GoogleDriveActivity;
 import org.odk.collect.android.gdrive.GoogleSheetsUploaderActivity;
 import org.odk.collect.android.geo.GoogleMapFragment;
 import org.odk.collect.android.geo.MapboxMapFragment;
-import org.odk.collect.android.geo.OsmDroidMapFragment;
 import org.odk.collect.android.logic.PropertyManager;
 import org.odk.collect.android.openrosa.OpenRosaHttpInterface;
 import org.odk.collect.android.preferences.CaptionedListPreference;
@@ -69,16 +68,15 @@ import org.odk.collect.android.preferences.screens.ExperimentalPreferencesFragme
 import org.odk.collect.android.preferences.screens.FormManagementPreferencesFragment;
 import org.odk.collect.android.preferences.screens.FormMetadataPreferencesFragment;
 import org.odk.collect.android.preferences.screens.IdentityPreferencesFragment;
+import org.odk.collect.android.preferences.screens.MapsPreferencesFragment;
 import org.odk.collect.android.preferences.screens.ProjectDisplayPreferencesFragment;
 import org.odk.collect.android.preferences.screens.ProjectManagementPreferencesFragment;
 import org.odk.collect.android.preferences.screens.ProjectPreferencesActivity;
 import org.odk.collect.android.preferences.screens.ProjectPreferencesFragment;
 import org.odk.collect.android.preferences.screens.ServerPreferencesFragment;
 import org.odk.collect.android.preferences.screens.UserInterfacePreferencesFragment;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.projects.CurrentProjectProvider;
 import org.odk.collect.android.projects.ManualProjectCreatorDialog;
-import org.odk.collect.android.projects.ProjectImporter;
 import org.odk.collect.android.projects.ProjectSettingsDialog;
 import org.odk.collect.android.projects.QrCodeProjectCreatorDialog;
 import org.odk.collect.android.storage.StoragePathProvider;
@@ -92,7 +90,16 @@ import org.odk.collect.android.utilities.ProjectResetter;
 import org.odk.collect.android.utilities.ThemeUtils;
 import org.odk.collect.android.widgets.ExStringWidget;
 import org.odk.collect.android.widgets.QuestionWidget;
+import org.odk.collect.android.widgets.items.SelectOneFromMapDialogFragment;
+import org.odk.collect.async.Scheduler;
+import org.odk.collect.location.LocationClient;
+import org.odk.collect.maps.MapFragmentFactory;
+import org.odk.collect.maps.layers.ReferenceLayerRepository;
+import org.odk.collect.permissions.PermissionsChecker;
+import org.odk.collect.permissions.PermissionsProvider;
 import org.odk.collect.projects.ProjectsRepository;
+import org.odk.collect.settings.ODKAppSettingsImporter;
+import org.odk.collect.settings.SettingsProvider;
 
 import javax.inject.Singleton;
 
@@ -139,6 +146,8 @@ public interface AppDependencyComponent {
 
     void inject(Collect collect);
 
+    void inject(AboutActivity aboutActivity);
+
     void inject(InstanceUploaderAdapter instanceUploaderAdapter);
 
     void inject(SavedFormListFragment savedFormListFragment);
@@ -173,13 +182,7 @@ public interface AppDependencyComponent {
 
     void inject(FormMetadataPreferencesFragment formMetadataPreferencesFragment);
 
-    void inject(GeoPointMapActivity geoMapActivity);
-
-    void inject(GeoPolyActivity geoPolyActivity);
-
     void inject(FormMapActivity formMapActivity);
-
-    void inject(OsmDroidMapFragment mapFragment);
 
     void inject(GoogleMapFragment mapFragment);
 
@@ -194,8 +197,6 @@ public interface AppDependencyComponent {
     void inject(AutoSendTaskSpec autoSendTaskSpec);
 
     void inject(AdminPasswordDialogFragment adminPasswordDialogFragment);
-
-    void inject(SplashScreenActivity splashScreenActivity);
 
     void inject(FormHierarchyActivity formHierarchyActivity);
 
@@ -285,6 +286,16 @@ public interface AppDependencyComponent {
 
     void inject(FormUriActivity formUriActivity);
 
+    void inject(MapsPreferencesFragment mapsPreferencesFragment);
+
+    void inject(FormsDownloadResultDialog formsDownloadResultDialog);
+
+    void inject(SelectOneFromMapDialogFragment selectOneFromMapDialogFragment);
+
+    void inject(DrawActivity drawActivity);
+
+    void inject(PenColorPickerDialog colorPickerDialog);
+
     OpenRosaHttpInterface openRosaHttpInterface();
 
     ReferenceManager referenceManager();
@@ -295,15 +306,13 @@ public interface AppDependencyComponent {
 
     ApplicationInitializer applicationInitializer();
 
-    SettingsImporter settingsImporter();
+    ODKAppSettingsImporter settingsImporter();
 
     ProjectsRepository projectsRepository();
 
     CurrentProjectProvider currentProjectProvider();
 
     InstancesAppState instancesAppState();
-
-    ProjectImporter projectImporter();
 
     StoragePathProvider storagePathProvider();
 
@@ -318,6 +327,18 @@ public interface AppDependencyComponent {
     ExistingProjectMigrator existingProjectMigrator();
 
     ProjectResetter projectResetter();
+
+    MapFragmentFactory mapFragmentFactory();
+
+    Scheduler scheduler();
+
+    LocationClient locationClient();
+
+    PermissionsProvider permissionsProvider();
+
+    PermissionsChecker permissionsChecker();
+
+    ReferenceLayerRepository referenceLayerRepository();
 
     // Brand change
     void inject(MainMenuActivityBranded mainMenuActivity);

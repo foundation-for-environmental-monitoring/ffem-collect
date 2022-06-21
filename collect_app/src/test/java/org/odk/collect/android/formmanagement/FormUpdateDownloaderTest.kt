@@ -2,6 +2,7 @@ package org.odk.collect.android.formmanagement
 
 import androidx.test.espresso.matcher.ViewMatchers.assertThat
 import org.hamcrest.Matchers.`is`
+import org.hamcrest.Matchers.equalTo
 import org.junit.Test
 import org.mockito.Mockito.any
 import org.mockito.Mockito.doAnswer
@@ -28,9 +29,7 @@ class FormUpdateDownloaderTest {
         FormUpdateDownloader().downloadUpdates(
             listOf(serverForm),
             changeLock,
-            formDownloader,
-            "success",
-            "failure"
+            formDownloader
         )
 
         verify(formDownloader, never()).downloadForm(any(), any(), any())
@@ -52,7 +51,7 @@ class FormUpdateDownloaderTest {
                 calledBefore = if (!calledBefore) {
                     true
                 } else {
-                    throw InterruptedException()
+                    throw FormDownloadException.DownloadingInterrupted()
                 }
             }
         }).`when`(formDownloader).downloadForm(any(), any(), any())
@@ -60,12 +59,10 @@ class FormUpdateDownloaderTest {
         val results = FormUpdateDownloader().downloadUpdates(
             serverForms,
             changeLock,
-            formDownloader,
-            "success",
-            "failure"
+            formDownloader
         )
 
         assertThat(results.size, `is`(1))
-        assertThat(results[serverForms[0]], `is`("success"))
+        assertThat(results[serverForms[0]], equalTo(null))
     }
 }

@@ -14,15 +14,20 @@
 
 package org.odk.collect.android.logic;
 
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_METADATA_EMAIL;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_METADATA_PHONENUMBER;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_METADATA_USERNAME;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_USERNAME;
+
 import org.javarosa.core.services.IPropertyManager;
 import org.javarosa.core.services.properties.IPropertyRules;
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.events.ReadPhoneStatePermissionRxEvent;
 import org.odk.collect.android.events.RxEventBus;
-import org.odk.collect.android.permissions.PermissionsProvider;
-import org.odk.collect.shared.Settings;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.utilities.DeviceDetailsProvider;
+import org.odk.collect.permissions.PermissionsProvider;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.shared.settings.Settings;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,11 +37,6 @@ import java.util.Map;
 import javax.inject.Inject;
 
 import timber.log.Timber;
-
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_METADATA_EMAIL;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_METADATA_PHONENUMBER;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_METADATA_USERNAME;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_USERNAME;
 
 /**
  * Returns device properties and metadata to JavaRosa
@@ -94,14 +94,14 @@ public class PropertyManager implements IPropertyManager {
         }
 
         // User-defined properties. Will replace any above with the same PROPMGR_ name.
-        Settings generalSettings = settingsProvider.getGeneralSettings();
+        Settings generalSettings = settingsProvider.getUnprotectedSettings();
         initUserDefined(generalSettings, KEY_METADATA_USERNAME,    PROPMGR_USERNAME,      SCHEME_USERNAME);
         initUserDefined(generalSettings, KEY_METADATA_PHONENUMBER, PROPMGR_PHONE_NUMBER,  SCHEME_TEL);
         initUserDefined(generalSettings, KEY_METADATA_EMAIL,       PROPMGR_EMAIL,         SCHEME_MAILTO);
 
         // Use the server username by default if the metadata username is not defined
         if (getSingularProperty(PROPMGR_USERNAME) == null || getSingularProperty(PROPMGR_USERNAME).isEmpty()) {
-            putProperty(PROPMGR_USERNAME, SCHEME_USERNAME, settingsProvider.getGeneralSettings().getString(KEY_USERNAME));
+            putProperty(PROPMGR_USERNAME, SCHEME_USERNAME, settingsProvider.getUnprotectedSettings().getString(KEY_USERNAME));
         }
 
         return this;

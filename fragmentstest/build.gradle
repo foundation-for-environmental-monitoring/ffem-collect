@@ -1,4 +1,5 @@
 import dependencies.Dependencies
+import dependencies.Versions
 
 plugins {
     id 'com.android.library'
@@ -8,11 +9,11 @@ plugins {
 apply from: '../config/quality.gradle'
 
 android {
-    compileSdkVersion 30
+    compileSdkVersion Versions.android_compile_sdk
 
     defaultConfig {
-        minSdkVersion 21
-        targetSdkVersion 30
+        minSdkVersion Versions.android_min_sdk
+        targetSdkVersion Versions.android_target_sdk
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -34,7 +35,6 @@ android {
 
 dependencies {
     implementation Dependencies.kotlin_stdlib
-    implementation Dependencies.android_material
     implementation Dependencies.androidx_test_espresso_core
 
     //noinspection FragmentGradleConfiguration

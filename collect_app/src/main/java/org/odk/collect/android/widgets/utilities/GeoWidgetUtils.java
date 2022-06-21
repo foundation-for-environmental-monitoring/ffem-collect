@@ -5,7 +5,6 @@ import static org.odk.collect.shared.strings.StringUtils.removeEnd;
 import android.content.Context;
 import android.location.Location;
 
-import org.javarosa.core.model.QuestionDef;
 import org.odk.collect.android.R;
 
 import java.text.DecimalFormat;
@@ -13,7 +12,6 @@ import java.text.DecimalFormat;
 import timber.log.Timber;
 
 public final class GeoWidgetUtils {
-    public static final double DEFAULT_LOCATION_ACCURACY = 5.0;
 
     private GeoWidgetUtils() {
 
@@ -61,12 +59,6 @@ public final class GeoWidgetUtils {
         }
 
         return gp;
-    }
-
-    static double getAccuracyThreshold(QuestionDef questionDef) {
-        // Determine the accuracy threshold to use.
-        String acc = questionDef.getAdditionalAttribute(null, ActivityGeoDataRequester.ACCURACY_THRESHOLD);
-        return acc != null && !acc.isEmpty() ? Double.parseDouble(acc) : DEFAULT_LOCATION_ACCURACY;
     }
 
     static String convertCoordinatesIntoDegreeFormat(Context context, double coordinate, String type) {

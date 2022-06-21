@@ -19,22 +19,22 @@ import org.odk.collect.android.R
 import org.odk.collect.android.activities.ActivityUtils
 import org.odk.collect.android.activities.MainMenuActivity
 import org.odk.collect.android.analytics.AnalyticsEvents
-import org.odk.collect.android.configure.SettingsImporter
 import org.odk.collect.android.configure.qr.QRCodeDecoder
 import org.odk.collect.android.databinding.QrCodeProjectCreatorDialogLayoutBinding
 import org.odk.collect.android.injection.DaggerUtils
-import org.odk.collect.android.listeners.PermissionListener
-import org.odk.collect.android.permissions.PermissionsProvider
-import org.odk.collect.android.preferences.source.SettingsProvider
-import org.odk.collect.android.utilities.ActivityAvailability
 import org.odk.collect.android.utilities.CodeCaptureManagerFactory
 import org.odk.collect.android.utilities.CompressionUtils
-import org.odk.collect.android.utilities.DialogUtils
-import org.odk.collect.android.utilities.ToastUtils
-import org.odk.collect.android.utilities.ToastUtils.showShortToast
 import org.odk.collect.android.views.BarcodeViewDecoder
+import org.odk.collect.androidshared.system.IntentLauncher
+import org.odk.collect.androidshared.ui.DialogFragmentUtils
+import org.odk.collect.androidshared.ui.ToastUtils
+import org.odk.collect.androidshared.ui.ToastUtils.showShortToast
 import org.odk.collect.material.MaterialFullScreenDialogFragment
+import org.odk.collect.permissions.PermissionListener
+import org.odk.collect.permissions.PermissionsProvider
 import org.odk.collect.projects.ProjectsRepository
+import org.odk.collect.settings.ODKAppSettingsImporter
+import org.odk.collect.settings.SettingsProvider
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -71,13 +71,13 @@ class QrCodeProjectCreatorDialog :
     lateinit var binding: QrCodeProjectCreatorDialogLayoutBinding
 
     @Inject
-    lateinit var activityAvailability: ActivityAvailability
-
-    @Inject
     lateinit var qrCodeDecoder: QRCodeDecoder
 
     @Inject
-    lateinit var settingsImporter: SettingsImporter
+    lateinit var settingsImporter: ODKAppSettingsImporter
+
+    @Inject
+    lateinit var intentLauncher: IntentLauncher
 
     private val imageQrCodeImportResultLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
@@ -96,9 +96,15 @@ class QrCodeProjectCreatorDialog :
                                         val settingsJson = qrCodeDecoder.decode(it)
                                         createProjectOrError(settingsJson)
                                     } catch (e: QRCodeDecoder.InvalidException) {
-                                        showShortToast(R.string.invalid_qrcode)
+                                        showShortToast(
+                                            requireContext(),
+                                            R.string.invalid_qrcode
+                                        )
                                     } catch (e: QRCodeDecoder.NotFoundException) {
-                                        showShortToast(R.string.qr_code_not_found)
+                                        showShortToast(
+                                            requireContext(),
+                                            R.string.qr_code_not_found
+                                        )
                                     }
                                 }
                             }
@@ -127,7 +133,7 @@ class QrCodeProjectCreatorDialog :
         configureMenu()
 
         binding.configureManuallyButton.setOnClickListener {
-            DialogUtils.showIfNotShowing(
+            DialogFragmentUtils.showIfNotShowing(
                 ManualProjectCreatorDialog::class.java,
                 requireActivity().supportFragmentManager
             )
@@ -161,10 +167,9 @@ class QrCodeProjectCreatorDialog :
                 R.id.menu_item_scan_sd_card -> {
                     val photoPickerIntent = Intent(Intent.ACTION_GET_CONTENT)
                     photoPickerIntent.type = "image/*"
-                    if (activityAvailability.isActivityAvailable(photoPickerIntent)) {
-                        imageQrCodeImportResultLauncher.launch(photoPickerIntent)
-                    } else {
+                    intentLauncher.launchForResult(imageQrCodeImportResultLauncher, photoPickerIntent) {
                         showShortToast(
+                            requireContext(),
                             getString(
                                 R.string.activity_not_found,
                                 getString(R.string.choose_image)
@@ -237,7 +242,7 @@ class QrCodeProjectCreatorDialog :
                     val settingsJson = CompressionUtils.decompress(barcodeResult.text)
                     createProjectOrError(settingsJson)
                 } catch (e: Exception) {
-                    showShortToast(getString(R.string.invalid_qrcode))
+                    showShortToast(requireContext(), getString(R.string.invalid_qrcode))
                 }
             }
         )
@@ -252,7 +257,7 @@ class QrCodeProjectCreatorDialog :
                     settingsJson
                 )
                 confirmationArgs.putString(DuplicateProjectConfirmationKeys.MATCHING_PROJECT, uuid)
-                DialogUtils.showIfNotShowing(
+                DialogFragmentUtils.showIfNotShowing(
                     DuplicateProjectConfirmationDialog::class.java,
                     confirmationArgs,
                     childFragmentManager
@@ -261,7 +266,7 @@ class QrCodeProjectCreatorDialog :
                 createProject(settingsJson)
             }
         } catch (e: Exception) {
-            showShortToast(getString(R.string.invalid_qrcode))
+            showShortToast(requireContext(), getString(R.string.invalid_qrcode))
         }
     }
 
@@ -273,13 +278,14 @@ class QrCodeProjectCreatorDialog :
 
             ActivityUtils.startActivityAndCloseAllOthers(activity, MainMenuActivity::class.java)
             ToastUtils.showLongToast(
+                requireContext(),
                 getString(
                     R.string.switched_project,
                     currentProjectProvider.getCurrentProject().name
                 )
             )
         } else {
-            ToastUtils.showLongToast(getString(R.string.invalid_qrcode))
+            ToastUtils.showLongToast(requireContext(), getString(R.string.invalid_qrcode))
         }
     }
 
@@ -287,6 +293,7 @@ class QrCodeProjectCreatorDialog :
         currentProjectProvider.setCurrentProject(uuid)
         ActivityUtils.startActivityAndCloseAllOthers(activity, MainMenuActivity::class.java)
         ToastUtils.showLongToast(
+            requireContext(),
             getString(
                 R.string.switched_project,
                 currentProjectProvider.getCurrentProject().name

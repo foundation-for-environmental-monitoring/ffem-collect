@@ -163,6 +163,9 @@
   <string name="recording_disabled">Gufata amajwi byahagaritse. biraza gukunda muri 1%s</string>
   <!--Error displayed when opened filled form has been deleted on disk-->
   <string name="instance_deleted_message">Inyandiko shingiro yujujwe yarasibwe.</string>
+  <!--Error displayed when something bad happens during updating widgets in a field-list group-->
+  <string name="update_widgets_error">Habaye ikosa mw\'ivugurura ry\'indangagaciro. Ibi ubusanzwe biterwa no kuba habayeimibarire idakwiye mu kubaka i fishi.\n\n
+N\'ukomea guhura n\'iki kibazo, wakigeza kuwa gusabye gukusanya  amakuru.</string>
   <!--##############################################
     # FORM FEATURES
     ##############################################-->
@@ -190,8 +193,8 @@
   <string name="svg_file_does_not_exist">Ububiko bwa SVG ntabwo buboneka! </string>
   <string name="capture_image">Fata ifoto </string>
   <string name="choose_image">Hitamo Ishusho</string>
+  <string name="choose_account">Hitamo konti</string>
   <string name="selected_invalid_image">Ifoto wahisemo mububiko si ifoto yukuri</string>
-  <string name="view_image">Reba ifoto </string>
   <string name="take_picture_instruction">Kora kuri screen ufate ifoto </string>
   <string name="error_front_camera_unavailable">Ifoto y\'imbere ntabwo iboneka kuri iki gikoresho</string>
   <string name="camera_error">Iyi Tablet ntabwo yemera Camera2 API</string>
@@ -207,7 +210,6 @@
   <string name="set_color">Hitamo ibara</string>
   <string name="capture_video">Fata Video </string>
   <string name="choose_video">Hitamo Video</string>
-  <string name="view_video">Reba Video </string>
   <string name="start_video_capture_instruction">Kora kuri screen utangire kurikodinga </string>
   <string name="stop_video_capture_instruction">Kurikodinga byatangiye. Ongera ukoreho ubihagarike</string>
   <string name="play_video">Kina Video </string>
@@ -357,6 +359,7 @@
   <string name="reason_for_changes_description">Ugomba kwandi impamvu uhinduye amakuru wari watanze </string>
   <!--Action to save the contents of a full screen dialog-->
   <string name="save">Bika amakuru wanditse</string>
+  <!--Button text to select a place from a list presented on a map-->
   <!--##############################################
     # GEO
     ##############################################-->
@@ -371,7 +374,6 @@
   <string name="openmap_cartodb_darkmatter">CartoDB Dark Matter</string>
   <string name="basemap">Indangamimerere igaragaza amakuru.</string>
   <string name="basemap_source">Aho byatangiriye</string>
-  <string name="basemap_source_unavailable">Mwihangane.%s y\'ikarita yibanze ntabashije kuboneka muri telefone yawe.Twagusaba guhitamo indi mu igenamitere rusange yawe&gt;ikarita</string>
   <string name="map_style_label">1%s imiterere ya ikarita</string>
   <string name="streets">Imihanda</string>
   <string name="terrain">Ubutaka</string>
@@ -385,20 +387,15 @@
   <string name="carto_map_style_positron">Utunyangingo.</string>
   <string name="carto_map_style_dark_matter">Ibibazo bidasobanutse cg byijimye.</string>
   <string name="reference_layer">Indangakitegererezo.</string>
-  <string name="layer_data_caption_none">Nta bubiko shingiro buhari bugaragaza %1$s mu gihe hari amakuru fatizo ashingiye kuri %2$s</string>
-  <string name="layer_data_caption">Haruguru aha habanje ububiko bwose bugaragaza %1$s mu gihe hari amakuru fatizo ashingiye kuri %2$s</string>
   <string name="layer_data_file">Ububiko bw\'amakuru shingiro.</string>
   <string name="view_change_location">Kora igenzura cyangwa uhindure ujye ahandi</string>
   <string name="change_location">Hindura ujye ahandi</string>
   <string name="record_geopoint">Irabika amakuru</string>
   <string name="location_accuracy">Birizewe: %1$s m</string>
   <string name="location_provider">Igitanga aho uri ubu: %s</string>
-  <string name="getting_location">Iri gushakicyisha icyerekezo</string>
   <string name="get_location">Fata amakuru y\'ahantu</string>
   <string name="provider_disabled_error">Ihangane, ibituma amakuru y\'ahantu afatwa birafunze</string>
   <string name="gps_result">Ubujy\'ejuru: %1$s \nUmurambararo: %2$s \nUbutumburuke: %3$s m\n Byizewe: %4$s m</string>
-  <string name="location_metadata">Saterite iraboneka: %1$d /24\n\nIgihe
-Hashize: %2$s</string>
   <string name="google_play_services_not_available">Iyi form irashaka kugenzura aho uherereye, ariko Google Play Services ntabwo iboneka</string>
   <string name="location_providers_disabled_dialog_message">Iyi nyandiko shingiro irashaka kugenzura aho uherereye, ariko banyirigikorwa baho ntabwo bemejwe. Usabwa kwemeza igenamiterere ya Android.</string>
   <!--Action to go to Android settings. Displayed when location providers are disabled.-->
@@ -407,13 +404,16 @@ Hashize: %2$s</string>
   <string name="track_location">Kugenzu Icyerezo </string>
   <string name="background_location_disabled">Iyi form ishaka kwerekana aho uherereye ariko ntiwabifunguye. Yishyireho 1%1$s murutonde ruri hejuru.</string>
   <string name="background_location_enabled">Iyi form iri kwerekana aho uherereye.Ushobobora kubihagarika muri 1%1$s unyuze ku rutonde ruri hejuru aha</string>
-  <string name="save_point">Bika amakuru y\'ahantu</string>
   <string name="get_point">Reba amakuru y\'ahantu</string>
   <string name="geopoint_view_read_only">Reba amakuru y\'ahantu</string>
   <string name="geoshape_view_read_only">Garagaza imiterere yahantu.</string>
   <string name="geotrace_view_read_only">Garagaza ikimenyetso kiranga ahantu.</string>
   <string name="get_shape">Tangira cg Shushanya imiterere yahantu.</string>
   <string name="get_trace">Tangira cg Shakisha ibimenyetso biranga ahantu.</string>
+  <!--%1$s is the time taken so far in hh:mm:ss-->
+  <!--%1$s is the accuracy required for a point to be automatically saved-->
+  <!--%1$s is the number of satellites being used to get location-->
+  <!--The accuracy of a location fix in meters-->
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in W 18°48'8"-->
   <string name="west">W %1$s%2$s%3$s</string>
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in E 18°48'8"-->
@@ -470,11 +470,11 @@ Hashize: %2$s</string>
   <string name="discard">Kuraho cg Jugunya.</string>
   <string name="geoshape_view_change_location">Garagaza cg Uhindure imiterere yahantu.</string>
   <string name="geotrace_view_change_location">Garagaza cg Uhindure ikimenyetso ndangahantu.</string>
-  <string name="geometry_status">Bika neza ibyanditswe: %d (bigaragara ku ikarita %d)</string>
   <!--Name of an action button-->
   <string name="view_data">Reba Form Wabitse </string>
   <!--Name for the location tracking notifications. Will be seen in Android settings.-->
   <!--Title for notification that lets user know their location is currently being tracked-->
+  <!--Text of button user can press to get help when setting up Reference Layers-->
   <!--##############################################
     # SEND FINALIZED FORM
     ##############################################-->
@@ -494,9 +494,6 @@ Hashize: %2$s</string>
   <string name="media_upload_error">Mugukurura amajwi ntaboneke mu bubiko, ntabwo abarimo ku: %1$s</string>
   <string name="send_in_progress">Ohereza ibyagaragajwe bitaremezwa, hita wongera ugerageze.</string>
   <string name="odk_permissions_fail">ODK ihita yohereza ibitemejwe, izere neza niba wemeje ibisabwa byose.</string>
-  <string name="odk_auto_note">ODK yohereje ibisubizo</string>
-  <string name="odk_auto_download_notification_title">ODK yadawunirodinze ibisubizo</string>
-  <string name="notification_error">Birerekanako habayeho ikosa</string>
   <!--##############################################
     # GET BLANK FORM
     ##############################################-->
@@ -511,13 +508,24 @@ Hashize: %2$s</string>
   <string name="newer_version_of_a_form_info">Aya ni amakuru agezweho ku ifishi ufite</string>
   <string name="form_update_error">Gushyira ifishi ku gihe ntibyakunze</string>
   <string name="form_update_succeeded">Gushyira ku gihe ifishi byagenze neza</string>
-  <string name="report_to_project_lead">Mu gihe ukomeje guhura niki kibazo, baza uwagusabye gutanga aya makuru</string>
-  <string name="unreachable_error">Collect ntibasha kugera kuri seriveri kuri %s. Ese winjijemo linki neza</string>
-  <string name="security_error">Collect ntibasha guhura na seriveri kuri %s. Ese winjijemo linki neza</string>
-  <string name="server_error">Seriveri %1$s irerekana kode %2$s.</string>
-  <string name="invalid_response">Server 1%s yatanze amakuru atariyo </string>
-  <string name="failure">Ntibyakunze</string>
   <string name="load_remote_form_error">Kubika amakuru ari mu ifishi kuri tabuleti ntibyakunze</string>
+  <!--Part of form download dialog. Clicking it displays additional information about a form that failed-->
+  <!--##############################################
+    # GET BLANK FORM - ERROR MESSAGES
+    ##############################################-->
+  <string name="report_to_project_lead">Mu gihe ukomeje guhura niki kibazo, baza uwagusabye gutanga aya makuru</string>
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <string name="unreachable_error">Collect ntibasha kugera kuri seriveri kuri %s. Ese winjijemo linki neza</string>
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <string name="security_error">Collect ntibasha guhura na seriveri kuri %s. Ese winjijemo linki neza</string>
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <string name="server_error">Seriveri %1$s irerekana kode %2$s.</string>
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <string name="invalid_response">Server 1%s yatanze amakuru atariyo </string>
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
   <!--##############################################
     # DELETE SAVED FORM
     ##############################################-->
@@ -535,7 +543,7 @@ Hashize: %2$s</string>
   <string name="file_deleted_ok">Ifishi %s zamaze gusibwa</string>
   <string name="file_delete_in_progress">Ihangane, Igikorwa cyo gusiba ifishi kiracyari gukorwa</string>
   <!--##############################################
-    # GENERAL SETTINGS
+    # UNPROTECTED SETTINGS
     ##############################################-->
   <string name="project_settings">Settings za project</string>
   <!--Title of a settings section-->
@@ -589,7 +597,6 @@ Hashize: %2$s</string>
   <string name="app_theme">Isanganyamatsiko</string>
   <string name="theme_light">Urumuri rw\'insanganyamatsiko.</string>
   <string name="theme_dark">Umwijima w\'isanganyamatsiko.</string>
-  <string name="theme_magenta">Isanganyamatsiko rya Magenta.</string>
   <string name="language">Ururimi</string>
   <string name="use_device_language">Kurikiza imikorere y\'igikoresho</string>
   <string name="font_size">Ingano y\'amagambo</string>
@@ -607,13 +614,6 @@ Hashize: %2$s</string>
   <string name="form_forward">Ibikurikira</string>
   <!--Text for navigation button showed at the bottom of a form that's being filled. Try to use a short word common for navigation.-->
   <string name="form_backward">Subira inyuma </string>
-  <string name="show_splash_title">Mugaragaza ecran</string>
-  <string name="show_splash_summary">Erekana itangira ry\'igenamikorere.</string>
-  <string name="splash_path">Guhitamo amashusho</string>
-  <string name="default_splash_path">ODK Default</string>
-  <string name="select_another_image">Hitamo indi foto </string>
-  <string name="use_odk_default">Koresha ifoto</string>
-  <string name="change_splash_path">Hindura ifoto </string>
   <!--Heading for the settings category about updating blank forms-->
   <string name="form_update_category">Amakuru kuri form</string>
   <!--Name of the setting that defines how blank forms are updated from the server.-->
@@ -692,7 +692,7 @@ Hashize: %2$s</string>
   <!--Label for an item displayed in the project settings menu to unlock settings-->
   <!--Label for an item displayed in the project settings menu to indicate that settings are unlocked-->
   <!--##############################################
-     # ADMIN SETTINGS
+     # PROTECTED SETTINGS
      ##############################################-->
   <string name="enter_new_password">Shyiramo ijambobanga rishya </string>
   <string name="admin_password">Ijambo ry\'ibanga ry\'umuyobozi</string>
@@ -703,7 +703,6 @@ Hashize: %2$s</string>
   <string name="change_admin_password">Hindura ijambo ryibanga  rya admin</string>
   <string name="show_password">garagaza ijambobanga</string>
   <string name="found_in_main">Kutemeza bihisha uhereye k\'urutonde rw\'ibanze cg fatizo.</string>
-  <string name="found_in_settings">Kutemeza bihisha uhereye ku igenamitere rusange</string>
   <string name="form_entry">Ntuhitemo inyandiko shingiro ihishwe ahubwo uyinjize.</string>
   <string name="reset_project_settings_title">Hindura</string>
   <string name="delete_project">Siba</string>
@@ -735,7 +734,7 @@ Hashize: %2$s</string>
   <string name="no">Oya</string>
   <string name="moving_backwards_enabled_title">Gusubira inyuma byemejwe</string>
   <string name="moving_backwards_enabled_message">Mushobora gusura ku igenamiterere kuburyo bukurikira:\n\u2022 Guhindura inyandiko shingiroibitswe\n\u2022 Kubika inyandiko shingiro\n\u2022 Garagaza ibyinjijwe nyma\n\u2022 Imbogamizi z\'ibyakozwe.</string>
-  <!--Admin setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
+  <!--Protected setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
   <string name="save_mid">Bika amakuru</string>
   <!--##############################################
      # GOOGLE DRIVE, GOOGLE SHEETS
@@ -751,7 +750,6 @@ Hashize: %2$s</string>
   <string name="reading_files">Usobanukirwe n\'ububiko</string>
   <string name="drive_get_file">Akira %1$s n\'ububiko bw\'amajwi.</string>
   <string name="no_google_account">Ntago wahisemo email</string>
-  <string name="google_set_account">Wahisemo urupapurombare rwa Google nka musakaza, Hitamo konti ya Google cg email yawe ijyanye n\'igenamiterere rusange, ubone gukomeza</string>
   <string name="google_search_browse">Shakisha ama fomu. Cyangwa uhitemo \'My Drive\' hepfo kugirango ubashe urebe.</string>
   <string name="invalid_sheet_id">Indangarupapurombare itemejwe: %1$s</string>
   <string name="missing_submission_url">Haraburamo kohereza URL</string>
@@ -799,7 +797,6 @@ Hashize: %2$s</string>
   <string name="generate">Kubyaza </string>
   <string name="invalid_qrcode">Kode za QR ntabwo zirimo settings zuzuye</string>
   <string name="qr_code_not_found">QR code y\'ishusho wakanzeho ntiyabonetse </string>
-  <string name="corrupt_imported_preferences_error">Igenamiterere zagize ikibazo. Uhereye ku igenamiterere rya Muyobozi, Hindura cg tangiza igenamiterere cg uzanemo inshya zikora. </string>
   <!--##############################################
      # MISC
      ##############################################-->
@@ -813,7 +810,6 @@ Hashize: %2$s</string>
   <string name="canceling">Birikuvamo</string>
   <string name="notification_channel_name">Ubutumwa bukwibutsa</string>
   <string name="success">Byakunze</string>
-  <string name="failures">Ntabwo byakunze</string>
   <string name="error_occured">Hari ikosa ribaye</string>
   <string name="please_wait">Rindira igihe gito</string>
   <string name="please_wait_long">Rindira. Bishobora gufata igihe gito.</string>
@@ -838,8 +834,11 @@ Birashoboka ko ari zimwe zashyizwemo mubihe bitandukanye cgw ziturutse ahatanduk
   <string name="project_name">Izina rya project</string>
   <string name="project_icon">Akarango ka Project</string>
   <string name="project_color">Ibara rya Project</string>
+  <!--Toast text shown when the current project is changed-->
   <string name="switched_project">Byihinduye kuri %s</string>
+  <!--Description for screen readers of which project is in use. This is part of the project selection dialog-->
   <string name="using_project">Gukoresha %s</string>
+  <!--Description for screen readers of the action to switch to a different existing project. This is part of the project selection dialog-->
   <string name="switch_to_project">Imukira kuri %s</string>
   <string name="delete_project_confirm_message">Inyandiko shingiro zose, zoherejwe n\'igenamitere sizasibwa burundu.</string>
   <string name="delete_project_yes">Yego</string>
@@ -859,7 +858,6 @@ Birashoboka ko ari zimwe zashyizwemo mubihe bitandukanye cgw ziturutse ahatanduk
   <string name="configure_with_qr_code">Byihuze hifashishijwe kode ya QR</string>
   <!--Text for the button that allows for manually entering project details. Should be short-->
   <string name="configure_manually">Ukoresheje amaboko injiza amakuru kuri project</string>
-  <string name="project_config_tip">Niba wamaze gushyiramo umushinga wawe, wakongera gutangiza igenamiterere rusange ni rya Muyobozi.</string>
   <!--Immediately followed by "Configure" which is a link to configure a Google Drive project-->
   <string name="gdrive_project">Poroje yanjye ikoresha Google Drive</string>
   <!--Preceded by "My project uses Google Drive." Tapping opens a dialog to configure a Google Drive Project-->
@@ -870,4 +868,11 @@ Birashoboka ko ari zimwe zashyizwemo mubihe bitandukanye cgw ziturutse ahatanduk
   <string name="try_demo">Gerageza kubyerekana</string>
   <string name="scan_configuration_qr_code">Umubarendangabanga wemejwe kuri QR</string>
   <!--Error shown when a user tries to open a form that's in a different project-->
+  <!--Error shown when a user tries to open a form when there are no projects-->
+  <!--##############################################
+    # Errors
+    ##############################################-->
+  <!--##############################################
+    # Permissions
+    ##############################################-->
 </resources>

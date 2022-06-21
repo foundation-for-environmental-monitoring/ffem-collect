@@ -31,6 +31,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.loader.content.CursorLoader;
 import androidx.loader.content.Loader;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.jetbrains.annotations.NotNull;
 import org.odk.collect.android.R;
 import org.odk.collect.android.adapters.InstanceListCursorAdapter;
@@ -42,7 +44,8 @@ import org.odk.collect.android.projects.CurrentProjectProvider;
 import org.odk.collect.android.tasks.DeleteInstancesTask;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.android.views.DayNightProgressDialog;
+import org.odk.collect.androidshared.ui.ToastUtils;
 
 import javax.inject.Inject;
 
@@ -145,7 +148,7 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
      * Create the instance delete dialog
      */
     private void createDeleteInstancesDialog() {
-        alertDialog = new AlertDialog.Builder(getContext()).create();
+        alertDialog = new MaterialAlertDialogBuilder(getContext()).create();
         alertDialog.setTitle(getString(R.string.delete_file));
         alertDialog.setMessage(getString(R.string.delete_confirm,
                 String.valueOf(getCheckedCount())));
@@ -178,7 +181,7 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
      */
     private void deleteSelectedInstances() {
         if (deleteInstancesTask == null) {
-            progressDialog = new ProgressDialog(getContext());
+            progressDialog = new DayNightProgressDialog(getContext());
             progressDialog.setMessage(getResources().getString(R.string.form_delete_message));
             progressDialog.setIndeterminate(true);
             progressDialog.setCancelable(false);
@@ -188,7 +191,7 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
             deleteInstancesTask.setDeleteListener(this);
             deleteInstancesTask.execute(getCheckedIdObjects());
         } else {
-            ToastUtils.showLongToast(R.string.file_delete_in_progress);
+            ToastUtils.showLongToast(requireContext(), R.string.file_delete_in_progress);
         }
     }
 
@@ -204,13 +207,13 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
 
         if (deletedInstances == toDeleteCount) {
             // all deletes were successful
-            ToastUtils.showShortToast(getString(R.string.file_deleted_ok, String.valueOf(deletedInstances)));
+            ToastUtils.showShortToast(requireContext(), getString(R.string.file_deleted_ok, String.valueOf(deletedInstances)));
             // Brand change
             setupAdapter();
         } else {
             // had some failures
             Timber.e("Failed to delete %d instances", toDeleteCount - deletedInstances);
-            ToastUtils.showLongToast(getString(R.string.file_deleted_error,
+            ToastUtils.showLongToast(requireContext(), getString(R.string.file_deleted_error,
                     String.valueOf(toDeleteCount - deletedInstances),
                     String.valueOf(toDeleteCount)));
         }
@@ -234,7 +237,7 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
                 if (checkedItemCount > 0) {
                     createDeleteInstancesDialog();
                 } else {
-                    ToastUtils.showShortToast(R.string.noselect_error);
+                    ToastUtils.showShortToast(requireContext(), R.string.noselect_error);
                 }
                 break;
 

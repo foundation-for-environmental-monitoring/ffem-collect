@@ -17,10 +17,10 @@ package org.odk.collect.android.preferences
 
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
-import org.odk.collect.android.preferences.keys.ProjectKeys
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.version.VersionInformation
+import org.odk.collect.settings.SettingsProvider
+import org.odk.collect.settings.keys.ProjectKeys
+import org.odk.collect.settings.keys.ProtectedProjectKeys
 
 class PreferenceVisibilityHandler(
     private val settingsProvider: SettingsProvider,
@@ -32,7 +32,7 @@ class PreferenceVisibilityHandler(
         updateCategories(preferenceScreen)
     }
 
-    // Hides preferences that are excluded by the admin settings
+    // Hides preferences that are excluded by the protected settings
     private fun updatePreferences(preferenceGroup: PreferenceGroup, state: ProjectPreferencesViewModel.State) {
         for (i in 0 until preferenceGroup.preferenceCount) {
             val preference = preferenceGroup.getPreference(i)
@@ -47,8 +47,7 @@ class PreferenceVisibilityHandler(
                         ProtectedProjectKeys.KEY_APP_THEME,
                         ProtectedProjectKeys.KEY_APP_LANGUAGE,
                         ProtectedProjectKeys.KEY_CHANGE_FONT_SIZE,
-                        ProtectedProjectKeys.KEY_NAVIGATION,
-                        ProtectedProjectKeys.KEY_SHOW_SPLASH_SCREEN
+                        ProtectedProjectKeys.KEY_NAVIGATION
                     )
                 )
                 "maps" -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_MAPS)
@@ -79,8 +78,6 @@ class PreferenceVisibilityHandler(
                 ProjectKeys.KEY_APP_LANGUAGE -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_APP_LANGUAGE)
                 ProjectKeys.KEY_FONT_SIZE -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_CHANGE_FONT_SIZE)
                 ProjectKeys.KEY_NAVIGATION -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_NAVIGATION)
-                ProjectKeys.KEY_SHOW_SPLASH -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_SHOW_SPLASH_SCREEN)
-                ProjectKeys.KEY_SPLASH_PATH -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_SHOW_SPLASH_SCREEN)
 
                 ProjectKeys.KEY_FORM_UPDATE_MODE -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_FORM_UPDATE_MODE)
                 ProjectKeys.KEY_PERIODIC_FORM_UPDATES_CHECK -> preference.isVisible = state == ProjectPreferencesViewModel.State.UNLOCKED || isOptionEnabled(ProtectedProjectKeys.KEY_PERIODIC_FORM_UPDATES_CHECK)
@@ -132,7 +129,7 @@ class PreferenceVisibilityHandler(
 
     private fun hasAtLeastOnePreferenceEnabled(keys: Collection<String>): Boolean {
         for (key in keys) {
-            val value = settingsProvider.getAdminSettings().getBoolean(key)
+            val value = settingsProvider.getProtectedSettings().getBoolean(key)
             if (value) {
                 return true
             }
@@ -140,5 +137,5 @@ class PreferenceVisibilityHandler(
         return false
     }
 
-    private fun isOptionEnabled(key: String) = settingsProvider.getAdminSettings().getBoolean(key)
+    private fun isOptionEnabled(key: String) = settingsProvider.getProtectedSettings().getBoolean(key)
 }

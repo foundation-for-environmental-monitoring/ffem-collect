@@ -1,11 +1,14 @@
 package org.odk.collect.android.fragments.dialogs;
 
 import android.app.Activity;
-import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import org.odk.collect.material.MaterialAlertDialogFragment;
 
 /*
 Copyright 2018 Theodoros Tyrovouzis
@@ -23,6 +26,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
  */
 
+/**
+ * @deprecated Should be replaced with {@link MaterialAlertDialogFragment}
+ */
+@Deprecated
 public class ErrorDialog extends DialogFragment {
     private static final String ARG_MESSAGE = "message";
 
@@ -37,7 +44,7 @@ public class ErrorDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         final Activity activity = getActivity();
-        return new AlertDialog.Builder(activity)
+        return new MaterialAlertDialogBuilder(activity)
                 .setMessage(getArguments().getString(ARG_MESSAGE))
                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
                     @Override

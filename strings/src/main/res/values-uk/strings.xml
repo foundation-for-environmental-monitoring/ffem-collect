@@ -153,6 +153,7 @@
   <!--Error message displayed when copying media from a temporary directory fails-->
   <!--Text displayed in the audio bar when background audio recording is explicitly disabled from the options menu. Should be as short as possible. The inserted string is ⋮ which indicates the options menu.-->
   <!--Error displayed when opened filled form has been deleted on disk-->
+  <!--Error displayed when something bad happens during updating widgets in a field-list group-->
   <!--##############################################
     # FORM FEATURES
     ##############################################-->
@@ -180,7 +181,6 @@
   <string name="capture_image">Сфотографувати</string>
   <string name="choose_image">Оберіть зображення</string>
   <string name="selected_invalid_image">Обраний файл не є коректним зображенням</string>
-  <string name="view_image">Переглянути Зображення</string>
   <string name="take_picture_instruction">Щоб зробити знімок торкніться екрану</string>
   <string name="error_front_camera_unavailable">Фронтальна камера на цьому пристрої не доступна</string>
   <string name="camera_error">Цей пристрій не підтримує Camera2 API.</string>
@@ -195,7 +195,6 @@
   <string name="set_color">Колір</string>
   <string name="capture_video">Записати відео</string>
   <string name="choose_video">Оберіть відео</string>
-  <string name="view_video">Переглянути Відео</string>
   <string name="start_video_capture_instruction">Щоб почати запис торкніться екрану</string>
   <string name="stop_video_capture_instruction">Запис розпочато. Торкніться знову щоб зупинити</string>
   <string name="play_video">Відтворити відео</string>
@@ -310,6 +309,7 @@
   <!--Label for prompt for the user to describe why a change was made to data. See https://docs.getodk.org/form-audit-log/#change-tracking.-->
   <!--Explanation for prompt for the user to describe why a change was made to data. See https://docs.getodk.org/form-audit-log/#change-tracking.-->
   <!--Action to save the contents of a full screen dialog-->
+  <!--Button text to select a place from a list presented on a map-->
   <!--##############################################
     # GEO
     ##############################################-->
@@ -331,11 +331,9 @@
   <string name="view_change_location">Подивитись або змінити місцезнаходження</string>
   <string name="change_location">Змінити Місцезнаходження</string>
   <string name="record_geopoint">Записати точку</string>
-  <string name="getting_location">Завантаження місцезнаходження</string>
   <string name="get_location">Записати місцезнаходження</string>
   <string name="provider_disabled_error">Вибачте! Джерела місцезнаходження не доступні!</string>
   <string name="gps_result">Широта: %1$s\nДовгота: %2$s\nВисота: %3$sm\nТочність: %4$sm</string>
-  <string name="location_metadata">Доступні супутники: %1$d/24\n\nПриблизний час: %2$s</string>
   <string name="google_play_services_not_available">Ця анкета хоче відслідковувати ваше розташування але Сервіси Google Play не доступні.</string>
   <string name="location_providers_disabled_dialog_message">Ця анкета хоче відслідковувати ваше розташування але розташування вимкнене. Будь ласка, увімкніть його в налаштуваннях Android.</string>
   <!--Action to go to Android settings. Displayed when location providers are disabled.-->
@@ -344,11 +342,14 @@
   <string name="track_location">Відслідковувати розташування</string>
   <string name="background_location_disabled">Ця анкета хоче відслідковувати ваше розташування але відслідковування вимкнене. Будь ласка, увімкніть його в %1$s меню.</string>
   <string name="background_location_enabled">Ця анкета відслідковує ваше розташування. Ви можете вимкнути відслідковування в %1$s меню.</string>
-  <string name="save_point">Зберегти ГеоТочку</string>
   <string name="get_point">Записати ГеоТочку</string>
   <string name="geopoint_view_read_only">Переглянути ГеоТочку</string>
   <string name="get_shape">Почати ГеоФігуру</string>
   <string name="get_trace">Почати ГеоМаршрут</string>
+  <!--%1$s is the time taken so far in hh:mm:ss-->
+  <!--%1$s is the accuracy required for a point to be automatically saved-->
+  <!--%1$s is the number of satellites being used to get location-->
+  <!--The accuracy of a location fix in meters-->
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in W 18°48'8"-->
   <string name="west">Захід %1$s%2$s%3$s</string>
   <!--%1$s represents degrees, %2$s represents minutes and %3$s represents seconds as in E 18°48'8"-->
@@ -409,6 +410,7 @@
   <!--Name of an action button-->
   <!--Name for the location tracking notifications. Will be seen in Android settings.-->
   <!--Title for notification that lets user know their location is currently being tracked-->
+  <!--Text of button user can press to get help when setting up Reference Layers-->
   <!--##############################################
     # SEND FINALIZED FORM
     ##############################################-->
@@ -428,9 +430,6 @@
   <string name="media_upload_error">Помилка завантаження неіснуючого медіа файлу: %1$s</string>
   <string name="send_in_progress">Зпущений тіньовий процес відправки, будь ласка, спробуйте знову пізніше</string>
   <string name="odk_permissions_fail">Помилка автоматичного надсилання, будь ласка, перевірте надання всіх необхідних дозволів</string>
-  <string name="odk_auto_note">Результати автонадсилання ODK</string>
-  <string name="odk_auto_download_notification_title">Результати автозавантаження ODK</string>
-  <string name="notification_error">Помилка відображення тексту оповіщення</string>
   <!--##############################################
     # GET BLANK FORM
     ##############################################-->
@@ -443,6 +442,18 @@
   <string name="version">Версія:</string>
   <string name="form_updates_available">Доступні оновлення анкет</string>
   <string name="newer_version_of_a_form_info">Це оновлення анкети яку ви вже маєте</string>
+  <!--Part of form download dialog. Clicking it displays additional information about a form that failed-->
+  <!--##############################################
+    # GET BLANK FORM - ERROR MESSAGES
+    ##############################################-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
+  <!--Displayed in error dialog for form downloads. Followed by instructions to talk to person who asked to collect data-->
   <!--##############################################
     # DELETE SAVED FORM
     ##############################################-->
@@ -460,7 +471,7 @@
   <string name="file_deleted_ok">%s анкет(у) успішно видалено!</string>
   <string name="file_delete_in_progress">Вибачте! Видалення анкети наразі виконується!</string>
   <!--##############################################
-    # GENERAL SETTINGS
+    # UNPROTECTED SETTINGS
     ##############################################-->
   <!--Title of a settings section-->
   <string name="server_settings_title">Сервер</string>
@@ -524,13 +535,6 @@
   <string name="form_forward">Далі</string>
   <!--Text for navigation button showed at the bottom of a form that's being filled. Try to use a short word common for navigation.-->
   <string name="form_backward">Повернутись</string>
-  <string name="show_splash_title">Заставка</string>
-  <string name="show_splash_summary">Відображається при старті програми</string>
-  <string name="splash_path">Обрати зображення для заставки</string>
-  <string name="default_splash_path">Стандартне для ODK</string>
-  <string name="select_another_image">Обрати інше зображення</string>
-  <string name="use_odk_default">Використати стандартне</string>
-  <string name="change_splash_path">Змінити зображення</string>
   <!--Heading for the settings category about updating blank forms-->
   <string name="form_update_category">Оновлення анкети</string>
   <!--Name of the setting that defines how blank forms are updated from the server.-->
@@ -601,7 +605,7 @@
   <!--Label for an item displayed in the project settings menu to unlock settings-->
   <!--Label for an item displayed in the project settings menu to indicate that settings are unlocked-->
   <!--##############################################
-     # ADMIN SETTINGS
+     # PROTECTED SETTINGS
      ##############################################-->
   <string name="enter_new_password">Введіть новий пароль</string>
   <string name="admin_password">Пароль адміністратора</string>
@@ -612,7 +616,6 @@
   <string name="change_admin_password">Змінити пароль адміністратора</string>
   <string name="show_password">Показати пароль</string>
   <string name="found_in_main">Зніміть позначку щоб прибрати з Головного меню</string>
-  <string name="found_in_settings">Зніміть позначку щоб прибрати з Загальні Налаштування</string>
   <string name="form_entry">Зніміть позначку аби прибрати з Заповнити Анкету</string>
   <string name="reset_project_settings_title">Скинути</string>
   <string name="select_all">Обрати всі</string>
@@ -643,7 +646,7 @@
   <string name="no">Ні</string>
   <string name="moving_backwards_enabled_title">Переміщення назад включене</string>
   <string name="moving_backwards_enabled_message">Можливи Ви захочете переглянути наступні налаштування:\n\n\u2022 Виправити Збережену Анкету\n\u2022 Зберегти Анкету\n\u2022 Швидкий Перехід\n\u2022 Обробка обмежень</string>
-  <!--Admin setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
+  <!--Protected setting. When enabled, users are allowed to save forms while filling them. When disabled, users are only allowed to save forms when they reach their end-->
   <string name="save_mid">Зберегти анкету</string>
   <!--##############################################
      # GOOGLE DRIVE, GOOGLE SHEETS
@@ -658,7 +661,6 @@
   <string name="google_auth_io_exception_msg">Неможливо здійснити виклики API. Якщо ви використовуєте локальну збірку, будь ласка, звурніться до документації проекту.</string>
   <string name="drive_get_file">Отримання %1$s та медіа файлів.</string>
   <string name="no_google_account">Не вибраний жоден обліковий запис Google!</string>
-  <string name="google_set_account">Ви обрали своїм сервером Google Сторінки, для продовження, будь ласка, вкажіть відповідний обліковий запис Google в Загальних налаштуваннях</string>
   <string name="google_search_browse">Шукайте анкети. Або натисніть \'Мій диск\' для навігації.</string>
   <string name="invalid_sheet_id">пошкоджена сторінка id: %1$s</string>
   <string name="missing_submission_url">Відсутній URL для надсилання</string>
@@ -696,7 +698,6 @@
   <string name="include_password_dialog">Паролі Включені в Код</string>
   <string name="generate">Згенерувати</string>
   <string name="invalid_qrcode">QR код не містить коректних налаштувань</string>
-  <string name="corrupt_imported_preferences_error">Ці налаштування пошкоджені. Через адміністративні налаштування стиньте налаштування програми або імпортуйте непошкоджені.</string>
   <!--##############################################
      # MISC
      ##############################################-->
@@ -710,7 +711,6 @@
   <string name="canceling">Скасування</string>
   <string name="notification_channel_name">Загальні сповіщення</string>
   <string name="success">Успішно!</string>
-  <string name="failures">Невдалі</string>
   <string name="error_occured">Сталась помилка</string>
   <string name="please_wait">Будь ласка, зачекайте.</string>
   <string name="please_wait_long">Будь ласка, зачекайте. Це може зайняти кілька хвилин.</string>
@@ -726,6 +726,9 @@
   <!--Detail text of the dialog shown when attempting to create a project with connection settings that match an existing project-->
   <!--Button text for adding a duplicate project-->
   <!--Buton text for switching to an existing project-->
+  <!--Toast text shown when the current project is changed-->
+  <!--Description for screen readers of which project is in use. This is part of the project selection dialog-->
+  <!--Description for screen readers of the action to switch to a different existing project. This is part of the project selection dialog-->
   <string name="delete_project_yes">Так</string>
   <string name="delete_project_no">Ні</string>
   <!--##############################################
@@ -740,4 +743,11 @@
   <!--Immediately followed by "Try Collect" which is a link to create a demo project-->
   <!--Preceded by "Don't have a project yet?" question-->
   <!--Error shown when a user tries to open a form that's in a different project-->
+  <!--Error shown when a user tries to open a form when there are no projects-->
+  <!--##############################################
+    # Errors
+    ##############################################-->
+  <!--##############################################
+    # Permissions
+    ##############################################-->
 </resources>

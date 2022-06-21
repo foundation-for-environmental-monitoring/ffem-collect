@@ -41,10 +41,12 @@ import org.odk.collect.android.audio.AudioHelper;
 import org.odk.collect.android.externaldata.ExternalSelectChoice;
 import org.odk.collect.android.formentry.questions.AudioVideoImageTextLabel;
 import org.odk.collect.android.formentry.questions.NoButtonsItem;
+import org.odk.collect.android.utilities.MediaUtils;
 import org.odk.collect.android.utilities.QuestionFontSizeUtils;
 import org.odk.collect.android.utilities.HtmlUtils;
 import org.odk.collect.android.utilities.Appearances;
 import org.odk.collect.audioclips.Clip;
+import org.odk.collect.imageloader.GlideImageLoader;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -70,10 +72,11 @@ public abstract class AbstractSelectListAdapter extends RecyclerView.Adapter<Abs
     protected final int playColor;
     protected final int numColumns;
     protected boolean noButtonsMode;
+    private final MediaUtils mediaUtils;
 
     AbstractSelectListAdapter(Context context, List<SelectChoice> items, FormEntryPrompt prompt,
                               ReferenceManager referenceManager, AudioHelper audioHelper,
-                              int playColor, int numColumns, boolean noButtonsMode) {
+                              int playColor, int numColumns, boolean noButtonsMode, MediaUtils mediaUtils) {
         this.context = context;
         this.items = items;
         this.filteredItems = items;
@@ -83,6 +86,7 @@ public abstract class AbstractSelectListAdapter extends RecyclerView.Adapter<Abs
         this.playColor = playColor;
         this.numColumns = numColumns;
         this.noButtonsMode = noButtonsMode;
+        this.mediaUtils = mediaUtils;
     }
 
     @Override
@@ -228,6 +232,7 @@ public abstract class AbstractSelectListAdapter extends RecyclerView.Adapter<Abs
 
             audioVideoImageTextLabel.setTag(getClipID(prompt, item));
             audioVideoImageTextLabel.setTextView(textView);
+            audioVideoImageTextLabel.setMediaUtils(mediaUtils);
 
             String imageURI = getImageURI(index, items);
             String videoURI = prompt.getSpecialFormSelectChoiceText(item, "video");
@@ -235,7 +240,7 @@ public abstract class AbstractSelectListAdapter extends RecyclerView.Adapter<Abs
             String audioURI = getPlayableAudioURI(prompt, item, referenceManager);
             try {
                 if (imageURI != null) {
-                    audioVideoImageTextLabel.setImage(new File(referenceManager.deriveReference(imageURI).getLocalURI()));
+                    audioVideoImageTextLabel.setImage(new File(referenceManager.deriveReference(imageURI).getLocalURI()), new GlideImageLoader());
                 }
                 if (bigImageURI != null) {
                     audioVideoImageTextLabel.setBigImage(new File(referenceManager.deriveReference(bigImageURI).getLocalURI()));

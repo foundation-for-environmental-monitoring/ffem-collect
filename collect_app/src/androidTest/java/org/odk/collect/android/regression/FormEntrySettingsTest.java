@@ -1,16 +1,11 @@
 package org.odk.collect.android.regression;
 
-import android.Manifest;
-
-import androidx.test.rule.GrantPermissionRule;
-
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.RuleChain;
 import org.odk.collect.android.R;
-import org.odk.collect.android.support.CollectTestRule;
-import org.odk.collect.android.support.CopyFormRule;
-import org.odk.collect.android.support.ResetStateRule;
+import org.odk.collect.android.support.rules.CollectTestRule;
+import org.odk.collect.android.support.rules.TestRuleChain;
 import org.odk.collect.android.support.pages.AccessControlPage;
 import org.odk.collect.android.support.pages.ExitFormDialog;
 import org.odk.collect.android.support.pages.ProjectSettingsPage;
@@ -22,25 +17,23 @@ public class FormEntrySettingsTest {
     public CollectTestRule rule = new CollectTestRule();
 
     @Rule
-    public RuleChain copyFormChain = RuleChain
-            .outerRule(GrantPermissionRule.grant(Manifest.permission.READ_PHONE_STATE))
-            .around(new ResetStateRule())
-            .around(new CopyFormRule("All_widgets.xml"))
+    public RuleChain copyFormChain = TestRuleChain.chain()
             .around(rule);
 
     @SuppressWarnings("PMD.AvoidCallingFinalize")
     @Test
     public void movingBackwards_shouldBeTurnedOn() {
-        new MainMenuPage()
-                .openProjectSettings()
-                .clickGeneralSettings()
+        rule.startAtMainMenu()
+                .copyForm("all-widgets.xml")
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .openFormManagement()
                 .openConstraintProcessing()
                 .clickOnString(R.string.constraint_behavior_on_finalize)
                 .pressBack(new ProjectSettingsPage())
                 .pressBack(new MainMenuPage())
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .clickAccessControl()
                 .clickFormEntrySettings()
                 .clickMovingBackwards()
@@ -52,8 +45,8 @@ public class FormEntrySettingsTest {
                 .pressBack(new AccessControlPage())
                 .pressBack(new ProjectSettingsPage())
                 .pressBack(new MainMenuPage())
-                .openProjectSettings()
-                .clickGeneralSettings()
+                .openProjectSettingsDialog()
+                .clickSettings()
                 .openFormManagement()
                 .scrollToConstraintProcessing()
                 .checkIfConstraintProcessingIsDisabled()
@@ -63,7 +56,7 @@ public class FormEntrySettingsTest {
                 .pressBack(new MainMenuPage())
                 .checkIfElementIsGone(R.id.review_data)
                 .startBlankForm("All widgets")
-                .swipeToNextQuestion()
+                .swipeToNextQuestion("String widget")
                 .closeSoftKeyboard()
                 .swipeToPreviousQuestion("String widget")
                 .pressBack(new ExitFormDialog("All widgets"))

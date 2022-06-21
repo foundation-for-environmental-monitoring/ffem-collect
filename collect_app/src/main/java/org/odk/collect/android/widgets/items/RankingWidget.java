@@ -33,6 +33,8 @@ import org.odk.collect.android.formentry.questions.QuestionDetails;
 import org.odk.collect.android.formentry.questions.WidgetViewUtils;
 import org.odk.collect.android.fragments.dialogs.RankingWidgetDialog;
 import org.odk.collect.android.javarosawrapper.FormController;
+import org.odk.collect.android.utilities.HtmlUtils;
+import org.odk.collect.android.widgets.QuestionWidget;
 import org.odk.collect.android.widgets.interfaces.WidgetDataReceiver;
 import org.odk.collect.android.widgets.interfaces.ButtonClickListener;
 import org.odk.collect.android.widgets.warnings.SpacesInUnderlyingValuesWarning;
@@ -44,14 +46,16 @@ import static org.odk.collect.android.formentry.questions.WidgetViewUtils.create
 import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createSimpleButton;
 
 @SuppressLint("ViewConstructor")
-public class RankingWidget extends ItemsWidget implements WidgetDataReceiver, ButtonClickListener {
+public class RankingWidget extends QuestionWidget implements WidgetDataReceiver, ButtonClickListener {
 
     private List<SelectChoice> savedItems;
     Button showRankingDialogButton;
     private TextView answerTextView;
+    private final List<SelectChoice> items;
 
     public RankingWidget(Context context, QuestionDetails prompt) {
         super(context, prompt);
+        items = ItemsWidgetUtils.loadItemsAndHandleErrors(this, questionDetails.getPrompt());
 
         setUpLayout(getOrderedItems());
     }
@@ -150,7 +154,7 @@ public class RankingWidget extends ItemsWidget implements WidgetDataReceiver, Bu
                 .renderWarningIfNecessary(items);
     }
 
-    private String getAnswerText() {
+    private CharSequence getAnswerText() {
         StringBuilder answerText = new StringBuilder();
         if (savedItems != null) {
             for (SelectChoice item : savedItems) {
@@ -159,10 +163,10 @@ public class RankingWidget extends ItemsWidget implements WidgetDataReceiver, Bu
                         .append(". ")
                         .append(getFormEntryPrompt().getSelectChoiceText(item));
                 if ((savedItems.size() - 1) > savedItems.indexOf(item)) {
-                    answerText.append('\n');
+                    answerText.append("<br>");
                 }
             }
         }
-        return answerText.toString();
+        return HtmlUtils.textToHtml(answerText.toString());
     }
 }

@@ -1,9 +1,26 @@
 package org.odk.collect.android.formmanagement;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.is;
+import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.odk.collect.android.utilities.FileUtils.read;
+import static org.odk.collect.formstest.FormUtils.buildForm;
+import static org.odk.collect.formstest.FormUtils.createXFormBody;
+import static org.odk.collect.shared.PathUtils.getAbsoluteFilePath;
+import static java.util.Arrays.asList;
+import static java.util.Arrays.stream;
+import static java.util.stream.Collectors.toList;
+
 import com.google.common.io.Files;
 
 import org.junit.Test;
-import org.odk.collect.analytics.Analytics;
 import org.odk.collect.forms.Form;
 import org.odk.collect.forms.FormListItem;
 import org.odk.collect.forms.FormSource;
@@ -19,28 +36,10 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-
-import static java.util.Arrays.asList;
-import static java.util.Arrays.stream;
-import static java.util.stream.Collectors.toList;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.empty;
-import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.fail;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.odk.collect.android.analytics.AnalyticsEvents.DOWNLOAD_SAME_FORMID_VERSION_DIFFERENT_HASH;
-import static org.odk.collect.android.utilities.FileUtils.read;
-import static org.odk.collect.formstest.FormUtils.buildForm;
-import static org.odk.collect.formstest.FormUtils.createXFormBody;
-import static org.odk.collect.shared.PathUtils.getAbsoluteFilePath;
 
 @SuppressWarnings("PMD.DoubleBraceInitialization")
 public class ServerFormDownloaderTest {
@@ -57,7 +56,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 null);
@@ -65,7 +64,7 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
 
         List<Form> allForms = formsRepository.getAll();
@@ -86,7 +85,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 null);
@@ -94,7 +93,7 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
 
         String xformUpdate = createXFormBody("id", "updated");
@@ -103,7 +102,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUpdatedUrl",
                 "id",
                 "updated",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
                 true,
                 false,
                 null);
@@ -120,23 +119,28 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void whenFormToDownloadIsUpdate_withSameFormIdAndVersion_savesNewVersionAlongsideOldVersion() throws Exception {
+    public void whenFormToDownloadIsUpdate_withSameFormIdAndVersion_replacePreExistingForm() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
-                null);
+                new ManifestFile("", Collections.singletonList(
+                        new MediaFile("file1", "hash-1", "http://file1")
+                )));
 
         FormSource formSource = mock(FormSource.class);
+        when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
+
+        List<Form> formsBeforeUpdate = formsRepository.getAllByFormIdAndVersion("id", "version");
 
         String xformUpdate = FormUtils.createXFormBody("id", "version", "A different title");
         ServerFormDetails serverFormDetailsUpdated = new ServerFormDetails(
@@ -144,20 +148,30 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
                 true,
                 false,
-                null);
+                new ManifestFile("", Collections.singletonList(
+                        new MediaFile("file1", "hash-1", "http://file1")
+                )));
 
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xformUpdate.getBytes()));
         downloader.downloadForm(serverFormDetailsUpdated, null, null);
 
-        List<Form> allForms = formsRepository.getAllByFormIdAndVersion("id", "version");
-        assertThat(allForms.size(), is(2));
-        allForms.forEach(f -> {
-            File formFile = new File(getAbsoluteFilePath(formsDir.getAbsolutePath(), f.getFormFilePath()));
-            assertThat(formFile.exists(), is(true));
-        });
+        List<Form> formsAfterUpdate = formsRepository.getAllByFormIdAndVersion("id", "version");
+        assertThat(formsAfterUpdate.size(), is(1));
+
+        // Pre-existing forms should be deleted along with its files
+        File formFile = new File(getAbsoluteFilePath(formsDir.getAbsolutePath(), formsBeforeUpdate.get(0).getFormFilePath()));
+        assertThat(formFile.exists(), is(false));
+        File mediaFile = new File(getAbsoluteFilePath(formsDir.getAbsolutePath(), formsBeforeUpdate.get(0).getFormMediaPath()) + File.separator + "file1");
+        assertThat(mediaFile.exists(), is(false));
+
+        // New forms should be added
+        formFile = new File(getAbsoluteFilePath(formsDir.getAbsolutePath(), formsAfterUpdate.get(0).getFormFilePath()));
+        assertThat(formFile.exists(), is(true));
+        mediaFile = new File(getAbsoluteFilePath(formsDir.getAbsolutePath(), formsAfterUpdate.get(0).getFormMediaPath()) + File.separator + "file1");
+        assertThat(mediaFile.exists(), is(true));
     }
 
     @Test
@@ -176,11 +190,11 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         try {
             downloader.downloadForm(serverFormDetails, null, null);
             fail("Expected exception because of missing form hash");
-        } catch (FormDownloadException e) {
+        } catch (FormDownloadException.FormWithNoHash e) {
             // pass
         }
     }
@@ -193,7 +207,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -206,7 +220,7 @@ public class ServerFormDownloaderTest {
         when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
         when(formSource.fetchMediaFile("http://file2")).thenReturn(new ByteArrayInputStream("contents2".getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
 
         List<Form> allForms = formsRepository.getAll();
@@ -227,6 +241,99 @@ public class ServerFormDownloaderTest {
         assertThat(new String(read(mediaFile2)), is("contents2"));
     }
 
+    @Test
+    public void whenFormHasMediaFiles_andIsFormToDownloadIsUpdate_doesNotRedownloadMediaFiles() throws Exception {
+        String xform = createXFormBody("id", "version");
+        ServerFormDetails serverFormDetails = new ServerFormDetails(
+                "Form",
+                "http://downloadUrl",
+                "id",
+                "version",
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                true,
+                false,
+                new ManifestFile("", asList(
+                        new MediaFile("file1", Md5.getMd5Hash("contents1"), "http://file1"),
+                        new MediaFile("file2", Md5.getMd5Hash("contents2"), "http://file2")
+                )));
+
+        FormSource formSource = mock(FormSource.class);
+        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
+        when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
+        when(formSource.fetchMediaFile("http://file2")).thenReturn(new ByteArrayInputStream("contents2".getBytes()));
+
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
+        downloader.downloadForm(serverFormDetails, null, null);
+
+        String xformUpdate = createXFormBody("id", "updated");
+        ServerFormDetails serverFormDetailsUpdated = new ServerFormDetails(
+                "Form",
+                "http://downloadUpdatedUrl",
+                "id",
+                "updated",
+                Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
+                false,
+                true,
+                new ManifestFile("", asList(
+                        new MediaFile("file1", Md5.getMd5Hash("contents1"), "http://file1"),
+                        new MediaFile("file2", Md5.getMd5Hash("contents2"), "http://file2")
+                )));
+
+        when(formSource.fetchForm("http://downloadUpdatedUrl")).thenReturn(new ByteArrayInputStream(xformUpdate.getBytes()));
+        downloader.downloadForm(serverFormDetailsUpdated, null, null);
+
+        verify(formSource, times(1)).fetchMediaFile("http://file1");
+        verify(formSource, times(1)).fetchMediaFile("http://file2");
+    }
+
+    @Test
+    public void whenFormHasMediaFiles_andIsFormToDownloadIsUpdate_downloadsFilesWithChangedHash() throws Exception {
+        String xform = createXFormBody("id", "version");
+        ServerFormDetails serverFormDetails = new ServerFormDetails(
+                "Form",
+                "http://downloadUrl",
+                "id",
+                "version",
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                true,
+                false,
+                new ManifestFile("", asList(
+                        new MediaFile("file1", Md5.getMd5Hash("contents1"), "http://file1"),
+                        new MediaFile("file2", Md5.getMd5Hash("contents2"), "http://file2")
+                )));
+
+        FormSource formSource = mock(FormSource.class);
+        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
+        when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents1".getBytes()));
+        when(formSource.fetchMediaFile("http://file2")).thenReturn(new ByteArrayInputStream("contents2".getBytes()));
+
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
+        downloader.downloadForm(serverFormDetails, null, null);
+
+        String xformUpdate = createXFormBody("id", "updated");
+        ServerFormDetails serverFormDetailsUpdated = new ServerFormDetails(
+                "Form",
+                "http://downloadUpdatedUrl",
+                "id",
+                "updated",
+                Md5.getMd5Hash(new ByteArrayInputStream(xformUpdate.getBytes())),
+                false,
+                true,
+                new ManifestFile("", asList(
+                        new MediaFile("file1", Md5.getMd5Hash("contents1"), "http://file1"),
+                        new MediaFile("file2", Md5.getMd5Hash("contents3"), "http://file2")
+                )));
+
+        when(formSource.fetchMediaFile("http://file2")).thenReturn(new ByteArrayInputStream("contents3".getBytes()));
+        when(formSource.fetchForm("http://downloadUpdatedUrl")).thenReturn(new ByteArrayInputStream(xformUpdate.getBytes()));
+        downloader.downloadForm(serverFormDetailsUpdated, null, null);
+
+        Form form = formsRepository.getAllByFormIdAndVersion("id", "updated").get(0);
+        File mediaFile2 = new File(form.getFormMediaPath() + "/file2");
+        assertThat(mediaFile2.exists(), is(true));
+        assertThat(new String(read(mediaFile2)), is("contents3"));
+    }
+
     /**
      * Form parsing might need access to media files (external secondary instances) for example
      * so we need to make sure we've got those files in the right place before we parse.
@@ -239,7 +346,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -263,19 +370,19 @@ public class ServerFormDownloaderTest {
             }
         };
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), formMetadataParser, mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), formMetadataParser);
         downloader.downloadForm(serverFormDetails, null, null);
     }
 
     @Test
-    public void whenFormHasMediaFiles_andFetchingMediaFileFails_throwsFormDownloadExceptionAndDoesNotSaveAnything() throws Exception {
+    public void whenFormHasMediaFiles_andFetchingMediaFileFails_throwsFetchErrorAndDoesNotSaveAnything() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -286,12 +393,12 @@ public class ServerFormDownloaderTest {
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
         when(formSource.fetchMediaFile("http://file1")).thenThrow(new FormSourceException.FetchError());
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         try {
             downloader.downloadForm(serverFormDetails, null, null);
             fail("Expected exception");
-        } catch (FormDownloadException e) {
+        } catch (FormDownloadException.FormSourceError e) {
             assertThat(formsRepository.getAll(), is(empty()));
             assertThat(asList(new File(getCacheFilesPath()).listFiles()), is(empty()));
             assertThat(asList(new File(getFormFilesPath()).listFiles()), is(empty()));
@@ -299,14 +406,14 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void whenFormHasMediaFiles_andFileExistsInMediaDirPath_throwsFormDownloadExceptionAndDoesNotSaveAnything() throws Exception {
+    public void whenFormHasMediaFiles_andFileExistsInMediaDirPath_throwsDiskExceptionAndDoesNotSaveAnything() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -320,12 +427,12 @@ public class ServerFormDownloaderTest {
         // Create file where media dir would go
         assertThat(new File(formsDir, "Form-media").createNewFile(), is(true));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         try {
             downloader.downloadForm(serverFormDetails, null, null);
             fail("Expected exception");
-        } catch (FormDownloadException e) {
+        } catch (FormDownloadException.DiskError e) {
             assertThat(formsRepository.getAll(), is(empty()));
             assertThat(asList(new File(getCacheFilesPath()).listFiles()), is(empty()));
             assertThat(asList(new File(getFormFilesPath()).listFiles()), is(empty()));
@@ -340,7 +447,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -353,7 +460,7 @@ public class ServerFormDownloaderTest {
         when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents".getBytes()));
         when(formSource.fetchMediaFile("http://file2")).thenReturn(new ByteArrayInputStream("contents".getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         RecordingProgressReporter progressReporter = new RecordingProgressReporter();
         downloader.downloadForm(serverFormDetails, progressReporter, null);
 
@@ -374,7 +481,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 form.getFormId(),
                 form.getVersion(),
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 null);
@@ -382,7 +489,7 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
         assertThat(formsRepository.get(1L).isDeleted(), is(false));
     }
@@ -406,7 +513,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 form2.getFormId(),
                 form2.getVersion(),
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform2.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform2.getBytes())),
                 true,
                 false,
                 null);
@@ -414,104 +521,12 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform2.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
         downloader.downloadForm(serverFormDetails, null, null);
         assertThat(formsRepository.get(1L).isDeleted(), is(true));
         assertThat(formsRepository.get(2L).isDeleted(), is(false));
     }
     //endregion
-
-    //region Form update analytics
-    @Test
-    public void whenDownloadingFormWithVersion_andId_butNotHashOnDevice_logsAnalytics() throws Exception {
-        String xform = FormUtils.createXFormBody("form", "version", "A title");
-        Form form = buildForm("form", "version", getFormFilesPath(), xform).build();
-        formsRepository.save(form);
-
-        String xform2 = FormUtils.createXFormBody("form2", "version", "A different title");
-        Form form2 = buildForm("form", "version", getFormFilesPath(), xform2).build();
-
-        ServerFormDetails serverFormDetails = new ServerFormDetails(
-                form2.getDisplayName(),
-                "http://downloadUrl",
-                form2.getFormId(),
-                form2.getVersion(),
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform2.getBytes())),
-                true,
-                false,
-                null);
-
-        FormSource formSource = mock(FormSource.class);
-        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform2.getBytes()));
-
-        Analytics mockAnalytics = mock(Analytics.class);
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mockAnalytics);
-        downloader.downloadForm(serverFormDetails, null, null);
-
-        String formIdentifier = form.getDisplayName() + " " + form.getFormId();
-        String formIdHash = Md5.getMd5Hash(new ByteArrayInputStream(formIdentifier.getBytes()));
-
-        verify(mockAnalytics).logEventWithParam(DOWNLOAD_SAME_FORMID_VERSION_DIFFERENT_HASH, "form", formIdHash);
-    }
-
-    @Test
-    public void whenDownloadingFormWithVersion_andId_andHashOnDevice_doesNotLogAnalytics() throws Exception {
-        String xform = FormUtils.createXFormBody("form", "version", "A title");
-        Form form = buildForm("form", "version", getFormFilesPath(), xform).build();
-        formsRepository.save(form);
-
-        String xform2 = FormUtils.createXFormBody("form2", "version", "A different title");
-        Form form2 = buildForm("form", "version", getFormFilesPath(), xform2).build();
-        formsRepository.save(form2);
-
-        ServerFormDetails serverFormDetails = new ServerFormDetails(
-                form.getDisplayName(),
-                "http://downloadUrl",
-                form.getFormId(),
-                form.getVersion(),
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
-                true,
-                false,
-                null);
-
-        FormSource formSource = mock(FormSource.class);
-        when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
-
-        Analytics mockAnalytics = mock(Analytics.class);
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mockAnalytics);
-        downloader.downloadForm(serverFormDetails, null, null);
-        verifyNoInteractions(mockAnalytics);
-    }
-
-    @Test
-    public void whenDownloadingCentralDraftWithVersion_andId_butNotHashOnDevice_doesNotLogAnalytics() throws Exception {
-        String xform = FormUtils.createXFormBody("form", "version", "A title");
-        Form form = buildForm("form", "version", getFormFilesPath(), xform).build();
-        formsRepository.save(form);
-
-        String xform2 = FormUtils.createXFormBody("form2", "version", "A different title");
-        Form form2 = buildForm("form", "version", getFormFilesPath(), xform2).build();
-
-        ServerFormDetails serverFormDetails = new ServerFormDetails(
-                form2.getDisplayName(),
-                "http://downloadUrl/draft.xml",
-                form2.getFormId(),
-                form2.getVersion(),
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform2.getBytes())),
-                true,
-                false,
-                null);
-
-        FormSource formSource = mock(FormSource.class);
-        when(formSource.fetchForm("http://downloadUrl/draft.xml")).thenReturn(new ByteArrayInputStream(xform2.getBytes()));
-
-        Analytics mockAnalytics = mock(Analytics.class);
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mockAnalytics);
-        downloader.downloadForm(serverFormDetails, null, null);
-
-        verifyNoInteractions(mockAnalytics);
-    }
-    // endregion
 
     @Test
     public void whenFormAlreadyDownloaded_formRemainsOnDevice() throws Exception {
@@ -521,7 +536,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 null);
@@ -529,7 +544,7 @@ public class ServerFormDownloaderTest {
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         // Initial download
         downloader.downloadForm(serverFormDetails, null, null);
@@ -539,7 +554,7 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 false,
                 false,
                 null);
@@ -563,18 +578,18 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
-                        new MediaFile("file1", "md5:" + Md5.getMd5Hash(new ByteArrayInputStream("contents".getBytes())), "http://file1")
+                        new MediaFile("file1", Md5.getMd5Hash(new ByteArrayInputStream("contents".getBytes())), "http://file1")
                 )));
 
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
         when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents".getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         // Initial download
         downloader.downloadForm(serverFormDetails, null, null);
@@ -584,11 +599,11 @@ public class ServerFormDownloaderTest {
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 false,
                 false,
                 new ManifestFile("", asList(
-                        new MediaFile("file1", "md5:" + Md5.getMd5Hash(new ByteArrayInputStream("contents-updated".getBytes())), "http://file1")
+                        new MediaFile("file1", Md5.getMd5Hash(new ByteArrayInputStream("contents-updated".getBytes())), "http://file1")
                 )));
 
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
@@ -612,25 +627,25 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void whenFormAlreadyDownloaded_andFormHasNewMediaFiles_andMediaFetchFails_throwsFormDownloadException() throws Exception {
+    public void whenFormAlreadyDownloaded_andFormHasNewMediaFiles_andMediaFetchFails_throwsFetchError() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
-                        new MediaFile("file1", "md5:" + Md5.getMd5Hash(new ByteArrayInputStream("contents".getBytes())), "http://file1")
+                        new MediaFile("file1", Md5.getMd5Hash(new ByteArrayInputStream("contents".getBytes())), "http://file1")
                 )));
 
         FormSource formSource = mock(FormSource.class);
         when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
         when(formSource.fetchMediaFile("http://file1")).thenReturn(new ByteArrayInputStream("contents".getBytes()));
 
-        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formSource, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         // Initial download
         downloader.downloadForm(serverFormDetails, null, null);
@@ -641,18 +656,18 @@ public class ServerFormDownloaderTest {
                     "http://downloadUrl",
                     "id",
                     "version",
-                    "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                    Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                     false,
                     false,
                     new ManifestFile("", asList(
-                            new MediaFile("file1", "md5:" + Md5.getMd5Hash(new ByteArrayInputStream("contents-updated".getBytes())), "http://file1")
+                            new MediaFile("file1", Md5.getMd5Hash(new ByteArrayInputStream("contents-updated".getBytes())), "http://file1")
                     )));
 
             when(formSource.fetchForm("http://downloadUrl")).thenReturn(new ByteArrayInputStream(xform.getBytes()));
             when(formSource.fetchMediaFile("http://file1")).thenThrow(new FormSourceException.FetchError());
             downloader.downloadForm(serverFormDetailsUpdatedMediaFile, null, null);
             fail("Expected exception");
-        } catch (FormDownloadException e) {
+        } catch (FormDownloadException.FormSourceError e) {
             // Check form is still intact
             List<Form> allForms = formsRepository.getAll();
             assertThat(allForms.size(), is(1));
@@ -666,25 +681,25 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void afterDownloadingXForm_cancelling_throwsInterruptedExceptionAndDoesNotSaveAnything() throws Exception {
+    public void afterDownloadingXForm_cancelling_throwsDownloadingInterruptedExceptionAndDoesNotSaveAnything() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 null);
 
         CancelAfterFormDownloadFormSource formListApi = new CancelAfterFormDownloadFormSource(xform);
-        ServerFormDownloader downloader = new ServerFormDownloader(formListApi, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formListApi, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         try {
             downloader.downloadForm(serverFormDetails, null, formListApi);
             fail("Expected exception");
-        } catch (InterruptedException e) {
+        } catch (FormDownloadException.DownloadingInterrupted e) {
             assertThat(formsRepository.getAll(), is(empty()));
             assertThat(asList(new File(getCacheFilesPath()).listFiles()), is(empty()));
             assertThat(asList(new File(getFormFilesPath()).listFiles()), is(empty()));
@@ -692,14 +707,14 @@ public class ServerFormDownloaderTest {
     }
 
     @Test
-    public void afterDownloadingMediaFile_cancelling_throwsInterruptedExceptionAndDoesNotSaveAnything() throws Exception {
+    public void afterDownloadingMediaFile_cancelling_throwsDownloadingInterruptedExceptionAndDoesNotSaveAnything() throws Exception {
         String xform = createXFormBody("id", "version");
         ServerFormDetails serverFormDetails = new ServerFormDetails(
                 "Form",
                 "http://downloadUrl",
                 "id",
                 "version",
-                "md5:" + Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
+                Md5.getMd5Hash(new ByteArrayInputStream(xform.getBytes())),
                 true,
                 false,
                 new ManifestFile("", asList(
@@ -708,12 +723,12 @@ public class ServerFormDownloaderTest {
                 )));
 
         CancelAfterMediaFileDownloadFormSource formListApi = new CancelAfterMediaFileDownloadFormSource(xform);
-        ServerFormDownloader downloader = new ServerFormDownloader(formListApi, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser(), mock(Analytics.class));
+        ServerFormDownloader downloader = new ServerFormDownloader(formListApi, formsRepository, cacheDir, formsDir.getAbsolutePath(), new FormMetadataParser());
 
         try {
             downloader.downloadForm(serverFormDetails, null, formListApi);
             fail("Excepted exception");
-        } catch (InterruptedException e) {
+        } catch (FormDownloadException.DownloadingInterrupted e) {
             assertThat(formsRepository.getAll(), is(empty()));
             assertThat(asList(new File(getCacheFilesPath()).listFiles()), is(empty()));
             assertThat(asList(new File(getFormFilesPath()).listFiles()), is(empty()));
@@ -748,23 +763,23 @@ public class ServerFormDownloaderTest {
         }
 
         @Override
-        public InputStream fetchForm(String formURL) throws FormSourceException {
+        public InputStream fetchForm(String formURL) {
             isCancelled = true;
             return new ByteArrayInputStream(xform.getBytes());
         }
 
         @Override
-        public List<FormListItem> fetchFormList() throws FormSourceException {
+        public List<FormListItem> fetchFormList() {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public ManifestFile fetchManifest(String manifestURL) throws FormSourceException {
+        public ManifestFile fetchManifest(String manifestURL) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public InputStream fetchMediaFile(String mediaFileURL) throws FormSourceException {
+        public InputStream fetchMediaFile(String mediaFileURL) {
             throw new UnsupportedOperationException();
         }
 
@@ -784,23 +799,23 @@ public class ServerFormDownloaderTest {
         }
 
         @Override
-        public InputStream fetchForm(String formURL) throws FormSourceException {
+        public InputStream fetchForm(String formURL) {
             return new ByteArrayInputStream(xform.getBytes());
         }
 
         @Override
-        public InputStream fetchMediaFile(String mediaFileURL) throws FormSourceException {
+        public InputStream fetchMediaFile(String mediaFileURL) {
             isCancelled = true;
             return new ByteArrayInputStream("contents".getBytes());
         }
 
         @Override
-        public List<FormListItem> fetchFormList() throws FormSourceException {
+        public List<FormListItem> fetchFormList() {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public ManifestFile fetchManifest(String manifestURL) throws FormSourceException {
+        public ManifestFile fetchManifest(String manifestURL) {
             throw new UnsupportedOperationException();
         }
 

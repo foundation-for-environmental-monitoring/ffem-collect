@@ -16,44 +16,6 @@
 
 package org.odk.collect.android.feature.formentry;
 
-import android.Manifest;
-import android.app.Activity;
-import android.app.Instrumentation;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.view.View;
-import android.widget.RatingBar;
-
-import androidx.test.core.app.ApplicationProvider;
-import androidx.test.espresso.UiController;
-import androidx.test.espresso.ViewAction;
-import androidx.test.espresso.contrib.RecyclerViewActions;
-import androidx.test.espresso.matcher.ViewMatchers;
-import androidx.test.rule.GrantPermissionRule;
-
-import org.hamcrest.Matcher;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.RuleChain;
-import org.odk.collect.android.R;
-import org.odk.collect.android.RecordedIntentsRule;
-import org.odk.collect.android.TestSettingsProvider;
-import org.odk.collect.android.preferences.GuidanceHint;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-import org.odk.collect.android.storage.StoragePathProvider;
-import org.odk.collect.android.support.CopyFormRule;
-import org.odk.collect.android.support.FormActivityTestRule;
-import org.odk.collect.android.support.AdbFormLoadingUtils;
-import org.odk.collect.android.support.ResetStateRule;
-import org.odk.collect.android.support.pages.FormEntryPage;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.Random;
-import java.util.UUID;
-
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.longClick;
@@ -77,21 +39,57 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.core.IsNot.not;
 import static org.hamcrest.core.StringStartsWith.startsWith;
-import static org.odk.collect.android.support.CustomMatchers.withIndex;
-import static org.odk.collect.android.support.actions.NestedScrollToAction.nestedScrollTo;
+import static org.odk.collect.android.support.matchers.CustomMatchers.withIndex;
+import static org.odk.collect.androidtest.NestedScrollToAction.nestedScrollTo;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.view.View;
+import android.widget.RatingBar;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.espresso.UiController;
+import androidx.test.espresso.ViewAction;
+import androidx.test.espresso.contrib.RecyclerViewActions;
+import androidx.test.espresso.matcher.ViewMatchers;
+
+import org.hamcrest.Matcher;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.RuleChain;
+import org.odk.collect.android.R;
+import org.odk.collect.android.TestSettingsProvider;
+import org.odk.collect.android.preferences.GuidanceHint;
+import org.odk.collect.android.storage.StoragePathProvider;
+import org.odk.collect.android.support.pages.FormEntryPage;
+import org.odk.collect.android.support.rules.FormActivityTestRule;
+import org.odk.collect.android.support.rules.TestRuleChain;
+import org.odk.collect.androidtest.RecordedIntentsRule;
+import org.odk.collect.settings.keys.ProjectKeys;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Random;
+import java.util.UUID;
 
 public class FieldListUpdateTest {
+
     private static final String FIELD_LIST_TEST_FORM = "fieldlist-updates.xml";
 
-    @Rule
-    public FormActivityTestRule activityTestRule = AdbFormLoadingUtils.getFormActivityTestRuleFor(FIELD_LIST_TEST_FORM);
+    public FormActivityTestRule rule = new FormActivityTestRule(
+            FIELD_LIST_TEST_FORM,
+            "fieldlist-updates",
+            Collections.singletonList("fruits.csv")
+    );
 
     @Rule
-    public RuleChain copyFormChain = RuleChain
-            .outerRule(GrantPermissionRule.grant(Manifest.permission.CAMERA))
+    public RuleChain copyFormChain = TestRuleChain.chain()
             .around(new RecordedIntentsRule())
-            .around(new ResetStateRule())
-            .around(new CopyFormRule(FIELD_LIST_TEST_FORM, Collections.singletonList("fruits.csv"), true));
+            .around(rule);
 
     @Test
     public void relevanceChangeAtEnd_ShouldToggleLastWidgetVisibility() {
@@ -141,19 +139,20 @@ public class FieldListUpdateTest {
 
     @Test
     public void longPress_ShouldClearAndUpdate() {
-        jumpToGroupWithText("Single relevance in middle");
-        onView(withText("Source3")).perform(click());
+        rule.startInFormEntry()
+                .clickGoToArrow()
+                .clickGoUpIcon()
+                .clickOnGroup("Single relevance in middle")
+                .clickOnQuestion("Source3")
+                .answerQuestion(0, "")
+                .assertTextDoesNotExist("Target3")
+                .answerQuestion(0, "A")
+                .assertText("Target3")
 
-        onView(withIndex(withClassName(endsWith("EditText")), 0)).perform(replaceText(""));
-        onView(withText("Target3")).check(doesNotExist());
-        onView(withIndex(withClassName(endsWith("EditText")), 0)).perform(replaceText("A"));
-        onView(withText("Target3")).check(matches(isDisplayed()));
-
-        onView(withText("Source3")).perform(longClick());
-        onView(withText(R.string.clear_answer)).perform(click());
-        onView(withText(R.string.discard_answer)).perform(click());
-        onView(withIndex(withClassName(endsWith("EditText")), 0)).check(matches(withText("")));
-        onView(withText("Target3")).check(doesNotExist());
+                .longPressOnView("Source3")
+                .removeResponse()
+                .assertTextDoesNotExist("A")
+                .assertTextDoesNotExist("Target3");
     }
 
     @Test
@@ -324,7 +323,7 @@ public class FieldListUpdateTest {
 
     @Test
     public void changeInValueUsedInGuidanceHint_ShouldChangeGuidanceHintText() {
-        TestSettingsProvider.getGeneralSettings().save(ProjectKeys.KEY_GUIDANCE_HINT, GuidanceHint.YES.toString());
+        TestSettingsProvider.getUnprotectedSettings().save(ProjectKeys.KEY_GUIDANCE_HINT, GuidanceHint.YES.toString());
         jumpToGroupWithText("Guidance hint");
         onView(withText(startsWith("Source11"))).perform(click());
 

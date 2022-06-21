@@ -14,11 +14,14 @@
 
 package org.odk.collect.android.application;
 
+import static org.odk.collect.settings.keys.MetaKeys.KEY_GOOGLE_BUG_154855417_FIXED;
+
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.StrictMode;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.multidex.MultiDex;
 
@@ -26,27 +29,35 @@ import org.jetbrains.annotations.NotNull;
 import org.odk.collect.android.BuildConfig;
 import org.odk.collect.android.application.initialization.ApplicationInitializer;
 import org.odk.collect.android.externaldata.ExternalDataManager;
+import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.injection.config.AppDependencyComponent;
+import org.odk.collect.android.injection.config.CollectGeoDependencyModule;
+import org.odk.collect.android.injection.config.CollectOsmDroidDependencyModule;
+import org.odk.collect.android.injection.config.CollectProjectsDependencyModule;
 import org.odk.collect.android.injection.config.DaggerAppDependencyComponent;
 import org.odk.collect.android.javarosawrapper.FormController;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
 import org.odk.collect.android.utilities.LocaleHelper;
 import org.odk.collect.androidshared.data.AppState;
 import org.odk.collect.androidshared.data.StateStore;
-import org.odk.collect.androidshared.utils.ExternalFilesUtils;
+import org.odk.collect.androidshared.system.ExternalFilesUtils;
 import org.odk.collect.audiorecorder.AudioRecorderDependencyComponent;
 import org.odk.collect.audiorecorder.AudioRecorderDependencyComponentProvider;
 import org.odk.collect.audiorecorder.DaggerAudioRecorderDependencyComponent;
 import org.odk.collect.forms.Form;
+import org.odk.collect.geo.DaggerGeoDependencyComponent;
+import org.odk.collect.geo.GeoDependencyComponent;
+import org.odk.collect.geo.GeoDependencyComponentProvider;
+import org.odk.collect.osmdroid.DaggerOsmDroidDependencyComponent;
+import org.odk.collect.osmdroid.OsmDroidDependencyComponent;
+import org.odk.collect.osmdroid.OsmDroidDependencyComponentProvider;
 import org.odk.collect.projects.DaggerProjectsDependencyComponent;
 import org.odk.collect.projects.ProjectsDependencyComponent;
 import org.odk.collect.projects.ProjectsDependencyComponentProvider;
-import org.odk.collect.projects.ProjectsDependencyModule;
-import org.odk.collect.projects.ProjectsRepository;
-import org.odk.collect.shared.Settings;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.shared.settings.Settings;
 import org.odk.collect.shared.strings.Md5;
-import org.odk.collect.strings.LocalizedApplication;
+import org.odk.collect.strings.localization.LocalizedApplication;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -54,12 +65,13 @@ import java.util.Locale;
 
 import javax.inject.Inject;
 
-import static org.odk.collect.android.preferences.keys.MetaKeys.KEY_GOOGLE_BUG_154855417_FIXED;
-
+@SuppressWarnings("PMD.CouplingBetweenObjects")
 public class Collect extends Application implements
         LocalizedApplication,
         AudioRecorderDependencyComponentProvider,
         ProjectsDependencyComponentProvider,
+        GeoDependencyComponentProvider,
+        OsmDroidDependencyComponentProvider,
         StateStore {
     public static String defaultSysLanguage;
     private static Collect singleton;
@@ -77,11 +89,10 @@ public class Collect extends Application implements
     @Inject
     SettingsProvider settingsProvider;
 
-    @Inject
-    ProjectsRepository projectsRepository;
-
     private AudioRecorderDependencyComponent audioRecorderDependencyComponent;
     private ProjectsDependencyComponent projectsDependencyComponent;
+    private GeoDependencyComponent geoDependencyComponent;
+    private OsmDroidDependencyComponent osmDroidDependencyComponent;
 
     /**
      * @deprecated we shouldn't have to reference a static singleton of the application. Code doing this
@@ -125,12 +136,11 @@ public class Collect extends Application implements
         ExternalFilesUtils.testExternalFilesAccess(this);
 
         singleton = this;
-
         setupDagger();
+        DaggerUtils.getComponent(this).inject(this);
+
         applicationInitializer.initialize();
-
         fixGoogleBug154855417();
-
         setupStrictMode();
     }
 
@@ -157,20 +167,13 @@ public class Collect extends Application implements
         applicationComponent = DaggerAppDependencyComponent.builder()
                 .application(this)
                 .build();
-        applicationComponent.inject(this);
 
         audioRecorderDependencyComponent = DaggerAudioRecorderDependencyComponent.builder()
                 .application(this)
                 .build();
 
         projectsDependencyComponent = DaggerProjectsDependencyComponent.builder()
-                .projectsDependencyModule(new ProjectsDependencyModule() {
-                    @NotNull
-                    @Override
-                    public ProjectsRepository providesProjectsRepository() {
-                        return projectsRepository;
-                    }
-                })
+                .projectsDependencyModule(new CollectProjectsDependencyModule(applicationComponent.projectsRepository()))
                 .build();
     }
 
@@ -240,12 +243,46 @@ public class Collect extends Application implements
     @NotNull
     @Override
     public Locale getLocale() {
-        return new Locale(LocaleHelper.getLocaleCode(settingsProvider.getGeneralSettings()));
+        return new Locale(LocaleHelper.getLocaleCode(settingsProvider.getUnprotectedSettings()));
     }
 
     @NotNull
     @Override
     public AppState getState() {
         return appState;
+    }
+
+    @NonNull
+    @Override
+    public GeoDependencyComponent getGeoDependencyComponent() {
+        if (geoDependencyComponent == null) {
+            geoDependencyComponent = DaggerGeoDependencyComponent.builder()
+                    .application(this)
+                    .geoDependencyModule(new CollectGeoDependencyModule(
+                            applicationComponent.mapFragmentFactory(),
+                            applicationComponent.locationClient(),
+                            applicationComponent.scheduler(),
+                            applicationComponent.permissionsChecker()
+                    ))
+                    .build();
+        }
+
+        return geoDependencyComponent;
+    }
+
+    @NonNull
+    @Override
+    public OsmDroidDependencyComponent getOsmDroidDependencyComponent() {
+        if (osmDroidDependencyComponent == null) {
+            osmDroidDependencyComponent = DaggerOsmDroidDependencyComponent.builder()
+                    .osmDroidDependencyModule(new CollectOsmDroidDependencyModule(
+                            applicationComponent.referenceLayerRepository(),
+                            applicationComponent.locationClient(),
+                            settingsProvider
+                    ))
+                    .build();
+        }
+
+        return osmDroidDependencyComponent;
     }
 }

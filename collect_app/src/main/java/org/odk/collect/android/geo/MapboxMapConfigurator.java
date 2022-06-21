@@ -1,5 +1,8 @@
 package org.odk.collect.android.geo;
 
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_MAPBOX_MAP_STYLE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_REFERENCE_LAYER;
+
 import android.content.Context;
 import android.os.Bundle;
 
@@ -8,17 +11,16 @@ import androidx.preference.Preference;
 import com.google.common.collect.ImmutableSet;
 
 import org.odk.collect.android.R;
-import org.odk.collect.android.preferences.PrefUtils;
-import org.odk.collect.shared.Settings;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.PrefUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.maps.MapConfigurator;
+import org.odk.collect.maps.layers.MbtilesFile;
+import org.odk.collect.shared.settings.Settings;
 
 import java.io.File;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_MAPBOX_MAP_STYLE;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_REFERENCE_LAYER;
 
 class MapboxMapConfigurator implements MapConfigurator {
     private final String prefKey;
@@ -38,16 +40,11 @@ class MapboxMapConfigurator implements MapConfigurator {
     }
 
     @Override public void showUnavailableMessage(Context context) {
-        ToastUtils.showLongToast(context.getString(
+        ToastUtils.showLongToast(context, context.getString(
             R.string.basemap_source_unavailable, context.getString(sourceLabelId)));
     }
 
-    // Brand change ----
-    @Override public MapFragment createMapFragment(Context context) {
-        return null;
-    }
-
-    @Override public List<Preference> createPrefs(Context context) {
+    @Override public List<Preference> createPrefs(Context context, Settings settings) {
         int[] labelIds = new int[options.length];
         String[] values = new String[options.length];
         for (int i = 0; i < options.length; i++) {
@@ -57,7 +54,7 @@ class MapboxMapConfigurator implements MapConfigurator {
         String prefTitle = context.getString(
             R.string.map_style_label, context.getString(sourceLabelId));
         return Collections.singletonList(PrefUtils.createListPref(
-            context, prefKey, prefTitle, labelIds, values
+            context, prefKey, prefTitle, labelIds, values, settings
         ));
     }
 

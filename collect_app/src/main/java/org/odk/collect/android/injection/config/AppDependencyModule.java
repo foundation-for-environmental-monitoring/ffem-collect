@@ -1,5 +1,10 @@
 package org.odk.collect.android.injection.config;
 
+import static androidx.core.content.FileProvider.getUriForFile;
+import static org.odk.collect.settings.keys.MetaKeys.KEY_INSTALL_ID;
+import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
+
 import android.app.Application;
 import android.content.Context;
 import android.media.MediaPlayer;
@@ -21,31 +26,26 @@ import org.odk.collect.analytics.Analytics;
 import org.odk.collect.analytics.BlockableFirebaseAnalytics;
 import org.odk.collect.analytics.NoopAnalytics;
 import org.odk.collect.android.BuildConfig;
+import org.odk.collect.android.R;
 import org.odk.collect.android.activities.viewmodels.CurrentProjectViewModel;
 import org.odk.collect.android.activities.viewmodels.MainMenuViewModel;
-import org.odk.collect.android.activities.viewmodels.SplashScreenViewModel;
 import org.odk.collect.android.application.CollectSettingsChangeHandler;
 import org.odk.collect.android.application.initialization.AnalyticsInitializer;
 import org.odk.collect.android.application.initialization.ApplicationInitializer;
-import org.odk.collect.android.application.initialization.CollectSettingsMigrator;
 import org.odk.collect.android.application.initialization.ExistingProjectMigrator;
 import org.odk.collect.android.application.initialization.ExistingSettingsMigrator;
 import org.odk.collect.android.application.initialization.FormUpdatesUpgrade;
-import org.odk.collect.android.application.initialization.SettingsMigrator;
-import org.odk.collect.android.application.initialization.upgrade.AppUpgrader;
+import org.odk.collect.android.application.initialization.upgrade.UpgradeInitializer;
 import org.odk.collect.android.backgroundwork.FormUpdateAndInstanceSubmitScheduler;
 import org.odk.collect.android.backgroundwork.FormUpdateScheduler;
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler;
-import org.odk.collect.android.configure.SettingsChangeHandler;
-import org.odk.collect.android.configure.SettingsImporter;
-import org.odk.collect.android.configure.SettingsValidator;
-import org.odk.collect.android.configure.StructureAndTypeSettingsValidator;
 import org.odk.collect.android.configure.qr.AppConfigurationGenerator;
 import org.odk.collect.android.configure.qr.CachingQRCodeGenerator;
 import org.odk.collect.android.configure.qr.QRCodeDecoder;
 import org.odk.collect.android.configure.qr.QRCodeGenerator;
 import org.odk.collect.android.configure.qr.QRCodeUtils;
 import org.odk.collect.android.database.itemsets.DatabaseFastExternalItemsetsRepository;
+import org.odk.collect.android.draw.PenColorPickerViewModel;
 import org.odk.collect.android.events.RxEventBus;
 import org.odk.collect.android.formentry.BackgroundAudioViewModel;
 import org.odk.collect.android.formentry.FormEntryViewModel;
@@ -65,7 +65,7 @@ import org.odk.collect.android.gdrive.GoogleAccountCredentialGoogleAccountPicker
 import org.odk.collect.android.gdrive.GoogleAccountPicker;
 import org.odk.collect.android.gdrive.GoogleAccountsManager;
 import org.odk.collect.android.gdrive.GoogleApiProvider;
-import org.odk.collect.android.geo.MapProvider;
+import org.odk.collect.android.geo.MapFragmentFactoryImpl;
 import org.odk.collect.android.instancemanagement.InstanceAutoSender;
 import org.odk.collect.android.itemsets.FastExternalItemsetsRepository;
 import org.odk.collect.android.logic.PropertyManager;
@@ -79,37 +79,29 @@ import org.odk.collect.android.openrosa.CollectThenSystemContentTypeMapper;
 import org.odk.collect.android.openrosa.OpenRosaHttpInterface;
 import org.odk.collect.android.openrosa.okhttp.OkHttpConnection;
 import org.odk.collect.android.openrosa.okhttp.OkHttpOpenRosaServerClientProvider;
-import org.odk.collect.android.permissions.PermissionsChecker;
-import org.odk.collect.android.permissions.PermissionsProvider;
+import org.odk.collect.android.preferences.Defaults;
 import org.odk.collect.android.preferences.PreferenceVisibilityHandler;
 import org.odk.collect.android.preferences.ProjectPreferencesViewModel;
-import org.odk.collect.android.preferences.keys.ProtectedProjectKeys;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-import org.odk.collect.android.preferences.keys.MetaKeys;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.preferences.source.SettingsStore;
 import org.odk.collect.android.preferences.source.SharedPreferencesSettingsProvider;
 import org.odk.collect.android.projects.CurrentProjectProvider;
 import org.odk.collect.android.projects.ProjectCreator;
 import org.odk.collect.android.projects.ProjectDeleter;
-import org.odk.collect.android.projects.ProjectDetailsCreator;
-import org.odk.collect.android.projects.ProjectImporter;
+import org.odk.collect.android.projects.ProjectDependencyProviderFactory;
 import org.odk.collect.android.storage.StoragePathProvider;
 import org.odk.collect.android.storage.StorageSubdirectory;
-import org.odk.collect.android.utilities.ActivityAvailability;
 import org.odk.collect.android.utilities.AdminPasswordProvider;
 import org.odk.collect.android.utilities.AndroidUserAgent;
 import org.odk.collect.android.utilities.ChangeLockProvider;
 import org.odk.collect.android.utilities.CodeCaptureManagerFactory;
+import org.odk.collect.android.utilities.ContentUriProvider;
 import org.odk.collect.android.utilities.DeviceDetailsProvider;
 import org.odk.collect.android.utilities.ExternalAppIntentProvider;
 import org.odk.collect.android.utilities.ExternalWebPageHelper;
 import org.odk.collect.android.utilities.FileProvider;
 import org.odk.collect.android.utilities.FormsDirDiskFormsSynchronizer;
 import org.odk.collect.android.utilities.FormsRepositoryProvider;
-import org.odk.collect.android.utilities.IconUtils;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
-import org.odk.collect.android.utilities.LaunchState;
 import org.odk.collect.android.utilities.MediaUtils;
 import org.odk.collect.android.utilities.ProjectResetter;
 import org.odk.collect.android.utilities.ScreenUtils;
@@ -118,17 +110,35 @@ import org.odk.collect.android.utilities.StaticCachingDeviceDetailsProvider;
 import org.odk.collect.android.utilities.WebCredentialsUtils;
 import org.odk.collect.android.version.VersionInformation;
 import org.odk.collect.android.views.BarcodeViewDecoder;
+import org.odk.collect.android.widgets.utilities.FileRequester;
+import org.odk.collect.android.widgets.utilities.FileRequesterImpl;
+import org.odk.collect.android.widgets.utilities.StringRequester;
+import org.odk.collect.android.widgets.utilities.StringRequesterImpl;
+import org.odk.collect.androidshared.system.IntentLauncher;
+import org.odk.collect.androidshared.system.IntentLauncherImpl;
 import org.odk.collect.async.CoroutineAndWorkManagerScheduler;
 import org.odk.collect.async.Scheduler;
 import org.odk.collect.audiorecorder.recording.AudioRecorder;
 import org.odk.collect.audiorecorder.recording.AudioRecorderFactory;
 import org.odk.collect.forms.FormsRepository;
-import org.odk.collect.location.tracker.ForegroundServiceLocationTracker;
-import org.odk.collect.location.tracker.LocationTracker;
+import org.odk.collect.imageloader.GlideImageLoader;
+import org.odk.collect.imageloader.ImageLoader;
+import org.odk.collect.location.LocationClient;
+import org.odk.collect.location.LocationClientProvider;
+import org.odk.collect.maps.MapFragmentFactory;
+import org.odk.collect.maps.layers.DirectoryReferenceLayerRepository;
+import org.odk.collect.maps.layers.ReferenceLayerRepository;
+import org.odk.collect.permissions.PermissionsChecker;
+import org.odk.collect.permissions.PermissionsProvider;
 import org.odk.collect.projects.ProjectsRepository;
 import org.odk.collect.projects.SharedPreferencesProjectsRepository;
+import org.odk.collect.settings.ODKAppSettingsImporter;
+import org.odk.collect.settings.ODKAppSettingsMigrator;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.settings.importing.ProjectDetailsCreatorImpl;
+import org.odk.collect.settings.importing.SettingsChangeHandler;
+import org.odk.collect.settings.keys.MetaKeys;
 import org.odk.collect.shared.strings.UUIDGenerator;
-import org.odk.collect.utilities.Clock;
 import org.odk.collect.utilities.UserAgentProvider;
 
 import java.io.File;
@@ -139,11 +149,6 @@ import javax.inject.Singleton;
 import dagger.Module;
 import dagger.Provides;
 import okhttp3.OkHttpClient;
-
-import static androidx.core.content.FileProvider.getUriForFile;
-import static java.util.Arrays.asList;
-import static java.util.Collections.singletonList;
-import static org.odk.collect.android.preferences.keys.MetaKeys.KEY_INSTALL_ID;
 
 /**
  * Add dependency providers here (annotated with @Provides)
@@ -187,12 +192,12 @@ public class AppDependencyModule {
 
     @Provides
     WebCredentialsUtils provideWebCredentials(SettingsProvider settingsProvider) {
-        return new WebCredentialsUtils(settingsProvider.getGeneralSettings());
+        return new WebCredentialsUtils(settingsProvider.getUnprotectedSettings());
     }
 
     @Provides
     public FormDownloader providesFormDownloader(FormSourceProvider formSourceProvider, FormsRepositoryProvider formsRepositoryProvider, StoragePathProvider storagePathProvider, Analytics analytics) {
-        return new ServerFormDownloader(formSourceProvider.get(), formsRepositoryProvider.get(), new File(storagePathProvider.getOdkDirPath(StorageSubdirectory.CACHE)), storagePathProvider.getOdkDirPath(StorageSubdirectory.FORMS), new FormMetadataParser(), analytics);
+        return new ServerFormDownloader(formSourceProvider.get(), formsRepositoryProvider.get(), new File(storagePathProvider.getOdkDirPath(StorageSubdirectory.CACHE)), storagePathProvider.getOdkDirPath(StorageSubdirectory.FORMS), new FormMetadataParser());
     }
 
     @Provides
@@ -222,15 +227,11 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public ActivityAvailability providesActivityAvailability(Context context) {
-        return new ActivityAvailability(context);
-    }
-
-    @Provides
     @Singleton
     public SettingsProvider providesSettingsProvider(Context context) {
         return new SharedPreferencesSettingsProvider(context);
     }
+
 
     @Provides
     InstallIDProvider providesInstallIDProvider(SettingsProvider settingsProvider) {
@@ -243,19 +244,19 @@ public class AppDependencyModule {
     }
 
     @Provides
-    @Singleton
-    public MapProvider providesMapProvider() {
-        return new MapProvider();
-    }
+    public StoragePathProvider providesStoragePathProvider(Context context, CurrentProjectProvider currentProjectProvider, ProjectsRepository projectsRepository) {
+        File externalFilesDir = context.getExternalFilesDir(null);
 
-    @Provides
-    public StoragePathProvider providesStoragePathProvider(Context context, CurrentProjectProvider currentProjectProvider) {
-        return new StoragePathProvider(currentProjectProvider, context.getExternalFilesDir(null).getAbsolutePath());
+        if (externalFilesDir != null) {
+            return new StoragePathProvider(currentProjectProvider, projectsRepository, externalFilesDir.getAbsolutePath());
+        } else {
+            throw new IllegalStateException("Storage is not available!");
+        }
     }
 
     @Provides
     public AdminPasswordProvider providesAdminPasswordProvider(SettingsProvider settingsProvider) {
-        return new AdminPasswordProvider(settingsProvider.getAdminSettings());
+        return new AdminPasswordProvider(settingsProvider.getProtectedSettings());
     }
 
     @Provides
@@ -299,8 +300,8 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public SettingsMigrator providesPreferenceMigrator(SettingsProvider settingsProvider) {
-        return new CollectSettingsMigrator(settingsProvider.getMetaSettings());
+    public ODKAppSettingsMigrator providesPreferenceMigrator(SettingsProvider settingsProvider) {
+        return new ODKAppSettingsMigrator(settingsProvider.getMetaSettings());
     }
 
     @Provides
@@ -310,27 +311,20 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public SettingsChangeHandler providesSettingsChangeHandler(PropertyManager propertyManager, FormUpdateScheduler formUpdateScheduler, Analytics analytics, SettingsProvider settingsProvider) {
-        return new CollectSettingsChangeHandler(propertyManager, formUpdateScheduler, analytics, settingsProvider);
+    public SettingsChangeHandler providesSettingsChangeHandler(PropertyManager propertyManager, FormUpdateScheduler formUpdateScheduler, Analytics analytics) {
+        return new CollectSettingsChangeHandler(propertyManager, formUpdateScheduler, analytics);
     }
 
     @Provides
-    public SettingsImporter providesCollectSettingsImporter(SettingsProvider settingsProvider, SettingsMigrator preferenceMigrator, SettingsValidator settingsValidator, SettingsChangeHandler settingsChangeHandler, ProjectsRepository projectsRepository, Context context) {
-        return new SettingsImporter(
-                settingsProvider,
-                preferenceMigrator,
-                settingsValidator,
-                ProjectKeys.getDefaults(),
-                ProtectedProjectKeys.getDefaults(),
-                settingsChangeHandler,
+    public ODKAppSettingsImporter providesODKAppSettingsImporter(Context context, ProjectsRepository projectsRepository, SettingsProvider settingsProvider, SettingsChangeHandler settingsChangeHandler) {
+        return new ODKAppSettingsImporter(
                 projectsRepository,
-                new ProjectDetailsCreator(context)
+                settingsProvider,
+                Defaults.getUnprotected(),
+                Defaults.getProtected(),
+                asList(context.getResources().getStringArray(R.array.project_colors)),
+                settingsChangeHandler
         );
-    }
-
-    @Provides
-    public SettingsValidator providesSettingsValidator() {
-        return new StructureAndTypeSettingsValidator(ProjectKeys.getDefaults(), ProtectedProjectKeys.getDefaults());
     }
 
     @Provides
@@ -356,8 +350,8 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public Notifier providesNotifier(Application application, SettingsProvider settingsProvider) {
-        return new NotificationManagerNotifier(application, settingsProvider);
+    public Notifier providesNotifier(Application application, SettingsProvider settingsProvider, ProjectsRepository projectsRepository) {
+        return new NotificationManagerNotifier(application, settingsProvider, projectsRepository);
     }
 
     @Provides
@@ -389,19 +383,14 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public FormSaveViewModel.FactoryFactory providesFormSaveViewModelFactoryFactory(Analytics analytics, Scheduler scheduler, AudioRecorder audioRecorder, CurrentProjectProvider currentProjectProvider) {
+    public FormSaveViewModel.FactoryFactory providesFormSaveViewModelFactoryFactory(Analytics analytics, Scheduler scheduler, AudioRecorder audioRecorder, CurrentProjectProvider currentProjectProvider, MediaUtils mediaUtils) {
         return (owner, defaultArgs) -> new AbstractSavedStateViewModelFactory(owner, defaultArgs) {
             @NonNull
             @Override
             protected <T extends ViewModel> T create(@NonNull String key, @NonNull Class<T> modelClass, @NonNull SavedStateHandle handle) {
-                return (T) new FormSaveViewModel(handle, System::currentTimeMillis, new DiskFormSaver(), new MediaUtils(), analytics, scheduler, audioRecorder, currentProjectProvider);
+                return (T) new FormSaveViewModel(handle, System::currentTimeMillis, new DiskFormSaver(), mediaUtils, analytics, scheduler, audioRecorder, currentProjectProvider);
             }
         };
-    }
-
-    @Provides
-    public Clock providesClock() {
-        return System::currentTimeMillis;
     }
 
     @Provides
@@ -427,25 +416,25 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Clock clock, Analytics analytics) {
-        return new FormEntryViewModel.Factory(clock);
+    public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Analytics analytics) {
+        return new FormEntryViewModel.Factory(System::currentTimeMillis);
     }
 
     @Provides
-    public BackgroundAudioViewModel.Factory providesBackgroundAudioViewModelFactory(AudioRecorder audioRecorder, SettingsProvider settingsProvider, PermissionsChecker permissionsChecker, Clock clock, Analytics analytics) {
-        return new BackgroundAudioViewModel.Factory(audioRecorder, settingsProvider.getGeneralSettings(), permissionsChecker, clock);
+    public BackgroundAudioViewModel.Factory providesBackgroundAudioViewModelFactory(AudioRecorder audioRecorder, SettingsProvider settingsProvider, PermissionsChecker permissionsChecker, Analytics analytics) {
+        return new BackgroundAudioViewModel.Factory(audioRecorder, settingsProvider.getUnprotectedSettings(), permissionsChecker, System::currentTimeMillis);
     }
 
     @Provides
     @Named("GENERAL_SETTINGS_STORE")
     public SettingsStore providesGeneralSettingsStore(SettingsProvider settingsProvider) {
-        return new SettingsStore(settingsProvider.getGeneralSettings());
+        return new SettingsStore(settingsProvider.getUnprotectedSettings());
     }
 
     @Provides
     @Named("ADMIN_SETTINGS_STORE")
     public SettingsStore providesAdminSettingsStore(SettingsProvider settingsProvider) {
-        return new SettingsStore(settingsProvider.getAdminSettings());
+        return new SettingsStore(settingsProvider.getProtectedSettings());
     }
 
     @Provides
@@ -460,10 +449,10 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public ProjectCreator providesProjectCreator(ProjectImporter projectImporter, ProjectsRepository projectsRepository,
-                                                 CurrentProjectProvider currentProjectProvider, SettingsImporter settingsImporter,
-                                                 Context context, StoragePathProvider storagePathProvider) {
-        return new ProjectCreator(projectImporter, projectsRepository, currentProjectProvider, settingsImporter, storagePathProvider);
+    public ProjectCreator providesProjectCreator(ProjectsRepository projectsRepository,
+                                                 CurrentProjectProvider currentProjectProvider, ODKAppSettingsImporter settingsImporter,
+                                                 Context context) {
+        return new ProjectCreator(projectsRepository, currentProjectProvider, settingsImporter);
     }
 
     @Provides
@@ -504,23 +493,8 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public SplashScreenViewModel.Factory providesSplashScreenViewModel(SettingsProvider settingsProvider, ProjectsRepository projectsRepository) {
-        return new SplashScreenViewModel.Factory(settingsProvider.getGeneralSettings(), projectsRepository);
-    }
-
-    @Provides
     public ProjectPreferencesViewModel.Factory providesProjectPreferencesViewModel(AdminPasswordProvider adminPasswordProvider) {
         return new ProjectPreferencesViewModel.Factory(adminPasswordProvider);
-    }
-
-    @Provides
-    public ProjectImporter providesProjectImporter(ProjectsRepository projectsRepository, StoragePathProvider storagePathProvider) {
-        return new ProjectImporter(projectsRepository);
-    }
-
-    @Provides
-    public LaunchState providesAppStateProvider(Context context, SettingsProvider settingsProvider) {
-        return new LaunchState(context, settingsProvider.getMetaSettings(), BuildConfig.VERSION_CODE);
     }
 
     @Provides
@@ -546,13 +520,13 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public FormsUpdater providesFormUpdateChecker(Context context, Notifier notifier, Analytics analytics, StoragePathProvider storagePathProvider, SettingsProvider settingsProvider, FormsRepositoryProvider formsRepositoryProvider, FormSourceProvider formSourceProvider, SyncStatusAppState syncStatusAppState, InstancesRepositoryProvider instancesRepositoryProvider, ChangeLockProvider changeLockProvider) {
-        return new FormsUpdater(context, notifier, analytics, storagePathProvider, settingsProvider, formsRepositoryProvider, formSourceProvider, syncStatusAppState, instancesRepositoryProvider, changeLockProvider);
+    public FormsUpdater providesFormsUpdater(Context context, Notifier notifier, SyncStatusAppState syncStatusAppState, ProjectDependencyProviderFactory projectDependencyProviderFactory) {
+        return new FormsUpdater(context, notifier, syncStatusAppState, projectDependencyProviderFactory);
     }
 
     @Provides
-    public InstanceAutoSender providesInstanceAutoSender(Context context, ChangeLockProvider changeLockProvider, Notifier notifier, Analytics analytics, FormsRepositoryProvider formsRepositoryProvider, InstancesRepositoryProvider instancesRepositoryProvider, GoogleAccountsManager googleAccountsManager, GoogleApiProvider googleApiProvider, PermissionsProvider permissionsProvider, SettingsProvider settingsProvider, InstancesAppState instancesAppState) {
-        return new InstanceAutoSender(context, changeLockProvider, notifier, analytics, formsRepositoryProvider, instancesRepositoryProvider, googleAccountsManager, googleApiProvider, permissionsProvider, settingsProvider, instancesAppState);
+    public InstanceAutoSender providesInstanceAutoSender(Context context, Notifier notifier, Analytics analytics, GoogleAccountsManager googleAccountsManager, GoogleApiProvider googleApiProvider, PermissionsProvider permissionsProvider, InstancesAppState instancesAppState) {
+        return new InstanceAutoSender(context, notifier, analytics, googleAccountsManager, googleApiProvider, permissionsProvider, instancesAppState);
     }
 
     @Provides
@@ -562,7 +536,7 @@ public class AppDependencyModule {
 
     @Provides
     public ExistingProjectMigrator providesExistingProjectMigrator(Context context, StoragePathProvider storagePathProvider, ProjectsRepository projectsRepository, SettingsProvider settingsProvider, CurrentProjectProvider currentProjectProvider) {
-        return new ExistingProjectMigrator(context, storagePathProvider, projectsRepository, settingsProvider, currentProjectProvider, new ProjectDetailsCreator(context));
+        return new ExistingProjectMigrator(context, storagePathProvider, projectsRepository, settingsProvider, currentProjectProvider, new ProjectDetailsCreatorImpl(asList(context.getResources().getStringArray(R.array.project_colors)), Defaults.getUnprotected()));
     }
 
     @Provides
@@ -571,22 +545,24 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public ExistingSettingsMigrator providesExistingSettingsMigrator(ProjectsRepository projectsRepository, SettingsProvider settingsProvider, SettingsMigrator settingsMigrator) {
+    public ExistingSettingsMigrator providesExistingSettingsMigrator(ProjectsRepository projectsRepository, SettingsProvider settingsProvider, ODKAppSettingsMigrator settingsMigrator) {
         return new ExistingSettingsMigrator(projectsRepository, settingsProvider, settingsMigrator);
     }
 
     @Provides
-    public AppUpgrader providesAppUpgrader(SettingsProvider settingsProvider, ExistingProjectMigrator existingProjectMigrator, FormUpdatesUpgrade formUpdatesUpgrade, ExistingSettingsMigrator existingSettingsMigrator) {
-        return new AppUpgrader(settingsProvider.getMetaSettings(), asList(
+    public UpgradeInitializer providesUpgradeInitializer(Context context, SettingsProvider settingsProvider, ExistingProjectMigrator existingProjectMigrator, ExistingSettingsMigrator existingSettingsMigrator, FormUpdatesUpgrade formUpdatesUpgrade) {
+        return new UpgradeInitializer(
+                context,
+                settingsProvider,
                 existingProjectMigrator,
                 existingSettingsMigrator,
                 formUpdatesUpgrade
-        ));
+        );
     }
 
     @Provides
-    public ApplicationInitializer providesApplicationInitializer(Application context, UserAgentProvider userAgentProvider, PropertyManager propertyManager, Analytics analytics, LaunchState launchState, AppUpgrader appUpgrader, AnalyticsInitializer analyticsInitializer, ProjectsRepository projectsRepository) {
-        return new ApplicationInitializer(context, userAgentProvider, propertyManager, analytics, launchState, appUpgrader, analyticsInitializer, projectsRepository);
+    public ApplicationInitializer providesApplicationInitializer(Application context, UserAgentProvider userAgentProvider, PropertyManager propertyManager, Analytics analytics, UpgradeInitializer upgradeInitializer, AnalyticsInitializer analyticsInitializer, ProjectsRepository projectsRepository, SettingsProvider settingsProvider) {
+        return new ApplicationInitializer(context, userAgentProvider, propertyManager, analytics, upgradeInitializer, analyticsInitializer, projectsRepository, settingsProvider);
     }
 
     @Provides
@@ -600,13 +576,60 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public LocationTracker providesLocationTracker(Application application) {
-        ForegroundServiceLocationTracker.setNotificationIcon(IconUtils.getNotificationAppIcon());
-        return new ForegroundServiceLocationTracker(application);
+    public PreferenceVisibilityHandler providesDisabledPreferencesRemover(SettingsProvider settingsProvider, VersionInformation versionInformation) {
+        return new PreferenceVisibilityHandler(settingsProvider, versionInformation);
     }
 
     @Provides
-    public PreferenceVisibilityHandler providesDisabledPreferencesRemover(SettingsProvider settingsProvider, VersionInformation versionInformation) {
-        return new PreferenceVisibilityHandler(settingsProvider, versionInformation);
+    public ReferenceLayerRepository providesReferenceLayerRepository(StoragePathProvider storagePathProvider) {
+        return new DirectoryReferenceLayerRepository(
+                storagePathProvider.getOdkDirPath(StorageSubdirectory.LAYERS),
+                storagePathProvider.getOdkDirPath(StorageSubdirectory.SHARED_LAYERS)
+        );
+    }
+
+    @Provides
+    public IntentLauncher providesIntentLauncher() {
+        return IntentLauncherImpl.INSTANCE;
+    }
+
+    @Provides
+    public FileRequester providesFileRequester(IntentLauncher intentLauncher, ExternalAppIntentProvider externalAppIntentProvider) {
+        return new FileRequesterImpl(intentLauncher, externalAppIntentProvider);
+    }
+
+    @Provides
+    public StringRequester providesStringRequester(IntentLauncher intentLauncher, ExternalAppIntentProvider externalAppIntentProvider) {
+        return new StringRequesterImpl(intentLauncher, externalAppIntentProvider);
+    }
+
+    @Provides
+    public LocationClient providesLocationClient(Application application) {
+        return LocationClientProvider.getClient(application);
+    }
+
+    @Provides
+    public MediaUtils providesMediaUtils(IntentLauncher intentLauncher) {
+        return new MediaUtils(intentLauncher, new ContentUriProvider());
+    }
+
+    @Provides
+    public MapFragmentFactory providesMapFragmentFactory(SettingsProvider settingsProvider) {
+        return new MapFragmentFactoryImpl(settingsProvider.getUnprotectedSettings());
+    }
+
+    @Provides
+    public ImageLoader providesImageLoader() {
+        return new GlideImageLoader();
+    }
+
+    @Provides
+    public PenColorPickerViewModel.Factory providesPenColorPickerViewModel(SettingsProvider settingsProvider) {
+        return new PenColorPickerViewModel.Factory(settingsProvider.getMetaSettings());
+    }
+
+    @Provides
+    public ProjectDependencyProviderFactory providesProjectDependencyProviderFactory(SettingsProvider settingsProvider, FormsRepositoryProvider formsRepositoryProvider, InstancesRepositoryProvider instancesRepositoryProvider, StoragePathProvider storagePathProvider, ChangeLockProvider changeLockProvider, FormSourceProvider formSourceProvider) {
+        return new ProjectDependencyProviderFactory(settingsProvider, formsRepositoryProvider, instancesRepositoryProvider, storagePathProvider, changeLockProvider, formSourceProvider);
     }
 }

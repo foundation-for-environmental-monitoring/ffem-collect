@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#BF000000"
+            android:gravity="start"
+            android:padding="4dp"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/geometry_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:background="#BF000000"
+            android:gravity="start"
+            android:padding="4dp"
+            android:textColor="#FFFFFF" />
+
+        <FrameLayout
+            android:id="@+id/map_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_above="@id/geometry_status"
+            android:layout_below="@id/title" />
+
+        <org.odk.collect.androidshared.ui.multiclicksafe.MultiClickSafeImageButton
+            android:id="@+id/new_item"
+            style="@style/Widget.Geo.MapButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_above="@id/geometry_status"
+            android:layout_alignParentEnd="true"
+            android:layout_margin="5dp"
+            android:contentDescription="@string/new_item"
+            android:padding="15dp"
+            app:srcCompat="@drawable/ic_note_add" />
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/title"
+            android:layout_alignParentEnd="true"
+            android:layout_marginBottom="100dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <org.odk.collect.androidshared.ui.multiclicksafe.MultiClickSafeImageButton
+                    android:id="@+id/zoom_to_location"
+                    style="@style/Widget.Geo.MapButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_margin="5dp"
+                    android:layout_weight="1"
+                    android:padding="15dp"
+                    app:srcCompat="@drawable/ic_my_location" />
+
+                <org.odk.collect.androidshared.ui.multiclicksafe.MultiClickSafeImageButton
+                    android:id="@+id/zoom_to_bounds"
+                    style="@style/Widget.Geo.MapButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_margin="5dp"
+                    android:layout_weight="1"
+                    android:padding="15dp"
+                    app:srcCompat="@drawable/ic_crop_frame" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/layer_menu"
+                    style="@style/Widget.Geo.MapButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_margin="5dp"
+                    android:layout_weight="1"
+                    android:padding="15dp"
+                    app:srcCompat="@drawable/ic_layers" />
+            </LinearLayout>
+        </ScrollView>
+    </RelativeLayout>
+
+    <org.odk.collect.geo.selection.SelectionSummarySheet
+        android:id="@+id/summary_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:behavior_hideable="true"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -16,23 +16,23 @@
 
 package org.odk.collect.android.tasks;
 
+import static org.odk.collect.android.utilities.InstanceUploaderUtils.shouldFormBeDeleted;
+
 import android.net.Uri;
 import android.os.AsyncTask;
 
 import org.odk.collect.android.application.Collect;
 import org.odk.collect.android.listeners.InstanceUploaderListener;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
-import org.odk.collect.android.preferences.source.SettingsProvider;
 import org.odk.collect.android.utilities.InstancesRepositoryProvider;
 import org.odk.collect.forms.FormsRepository;
 import org.odk.collect.forms.instances.Instance;
 import org.odk.collect.forms.instances.InstancesRepository;
+import org.odk.collect.settings.SettingsProvider;
+import org.odk.collect.settings.keys.ProjectKeys;
 
 import java.util.HashMap;
 import java.util.Set;
 import java.util.stream.Stream;
-
-import static org.odk.collect.android.utilities.InstanceUploaderUtils.shouldFormBeDeleted;
 
 public abstract class InstanceUploaderTask extends AsyncTask<Long, Integer, InstanceUploaderTask.Outcome> {
 
@@ -63,7 +63,7 @@ public abstract class InstanceUploaderTask extends AsyncTask<Long, Integer, Inst
                     if (deleteInstanceAfterSubmission != null) {
                         isFormAutoDeleteOptionEnabled = deleteInstanceAfterSubmission;
                     } else {
-                        isFormAutoDeleteOptionEnabled = settingsProvider.getGeneralSettings().getBoolean(ProjectKeys.KEY_DELETE_AFTER_SEND);
+                        isFormAutoDeleteOptionEnabled = settingsProvider.getUnprotectedSettings().getBoolean(ProjectKeys.KEY_DELETE_AFTER_SEND);
                     }
 
                     Stream<Instance> instancesToDelete = instanceIds.stream()

@@ -7,22 +7,20 @@ class FormUpdateDownloader {
     fun downloadUpdates(
         updatedForms: List<ServerFormDetails>,
         changeLock: ChangeLock,
-        formDownloader: FormDownloader,
-        successMessage: String,
-        failureMessage: String
-    ): Map<ServerFormDetails, String> {
-        val results = mutableMapOf<ServerFormDetails, String>()
+        formDownloader: FormDownloader
+    ): Map<ServerFormDetails, FormDownloadException?> {
+        val results = mutableMapOf<ServerFormDetails, FormDownloadException?>()
 
         changeLock.withLock { acquiredLock: Boolean ->
             if (acquiredLock) {
                 for (serverFormDetails in updatedForms) {
                     try {
                         formDownloader.downloadForm(serverFormDetails, null, null)
-                        results[serverFormDetails] = successMessage
-                    } catch (e: FormDownloadException) {
-                        results[serverFormDetails] = failureMessage
-                    } catch (e: InterruptedException) {
+                        results[serverFormDetails] = null
+                    } catch (e: FormDownloadException.DownloadingInterrupted) {
                         break
+                    } catch (e: FormDownloadException) {
+                        results[serverFormDetails] = e
                     }
                 }
             }

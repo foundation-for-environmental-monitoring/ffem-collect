@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.odk.collect.android.application.Collect
 import org.odk.collect.android.injection.DaggerUtils
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.preferences.source.SharedPreferencesSettings
-import org.odk.collect.shared.Settings
+import org.odk.collect.settings.SettingsProvider
+import org.odk.collect.shared.settings.Settings
 
 // Use just for testing
 object TestSettingsProvider {
@@ -17,13 +17,13 @@ object TestSettingsProvider {
 
     @JvmStatic
     @JvmOverloads
-    fun getGeneralSettings(uuid: String? = null): Settings {
-        return getSettingsProvider().getGeneralSettings(uuid)
+    fun getUnprotectedSettings(uuid: String? = null): Settings {
+        return getSettingsProvider().getUnprotectedSettings(uuid)
     }
 
     @JvmStatic
-    fun getAdminSettings(): Settings {
-        return getSettingsProvider().getAdminSettings()
+    fun getProtectedSettings(): Settings {
+        return getSettingsProvider().getProtectedSettings()
     }
 
     @JvmStatic

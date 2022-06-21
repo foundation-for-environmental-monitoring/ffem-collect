@@ -1,30 +1,46 @@
 package org.odk.collect.android.widgets;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.odk.collect.android.utilities.QuestionFontSizeUtils.DEFAULT_FONT_SIZE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_FONT_SIZE;
+
 import android.view.View;
 
 import androidx.annotation.NonNull;
 
 import org.javarosa.core.model.data.StringData;
+import org.junit.Before;
 import org.junit.Test;
-import org.mockito.Mock;
 import org.odk.collect.android.formentry.questions.QuestionDetails;
+import org.odk.collect.android.injection.config.AppDependencyModule;
+import org.odk.collect.android.support.CollectHelpers;
 import org.odk.collect.android.utilities.ApplicationConstants;
 import org.odk.collect.android.utilities.MediaUtils;
 import org.odk.collect.android.widgets.base.FileWidgetTest;
 import org.odk.collect.android.widgets.support.FakeQuestionMediaManager;
 import org.odk.collect.android.widgets.support.FakeWaitingForDataRegistry;
-
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_FONT_SIZE;
-import static org.odk.collect.android.utilities.QuestionFontSizeUtils.DEFAULT_FONT_SIZE;
+import org.odk.collect.androidshared.system.IntentLauncher;
 
 public class ArbitraryFileWidgetTest extends FileWidgetTest<ArbitraryFileWidget> {
-    @Mock
-    MediaUtils mediaUtils;
+    private MediaUtils mediaUtils;
+
+    @Before
+    public void setup() {
+        mediaUtils = mock(MediaUtils.class);
+        CollectHelpers.overrideAppDependencyModule(new AppDependencyModule() {
+            @Override
+            public MediaUtils providesMediaUtils(IntentLauncher intentLauncher) {
+                return mediaUtils;
+            }
+        });
+        when(mediaUtils.isAudioFile(any())).thenReturn(true);
+    }
 
     @Override
     public StringData getInitialAnswer() {
@@ -40,8 +56,8 @@ public class ArbitraryFileWidgetTest extends FileWidgetTest<ArbitraryFileWidget>
     @NonNull
     @Override
     public ArbitraryFileWidget createWidget() {
-        return new ArbitraryFileWidget(activity, new QuestionDetails(formEntryPrompt, "formAnalyticsID", readOnlyOverride),
-                mediaUtils, new FakeQuestionMediaManager(), new FakeWaitingForDataRegistry());
+        return new ArbitraryFileWidget(activity, new QuestionDetails(formEntryPrompt, readOnlyOverride),
+                new FakeQuestionMediaManager(), new FakeWaitingForDataRegistry());
     }
 
     @Test
@@ -52,7 +68,7 @@ public class ArbitraryFileWidgetTest extends FileWidgetTest<ArbitraryFileWidget>
 
     @Test
     public void whenFontSizeChanged_CustomFontSizeShouldBeUsed() {
-        settingsProvider.getGeneralSettings().save(KEY_FONT_SIZE, "30");
+        settingsProvider.getUnprotectedSettings().save(KEY_FONT_SIZE, "30");
 
         assertThat((int) getWidget().binding.arbitraryFileButton.getTextSize(), is(29));
         assertThat((int) getWidget().binding.arbitraryFileAnswerText.getTextSize(), is(29));

@@ -1,15 +1,5 @@
 package org.odk.collect.android.support.pages;
 
-import androidx.appcompat.widget.AppCompatImageButton;
-import androidx.test.espresso.Espresso;
-
-import org.hamcrest.Matchers;
-import org.odk.collect.android.R;
-import org.odk.collect.android.support.ActivityHelpers;
-import org.odk.collect.android.utilities.FlingRegister;
-
-import java.util.concurrent.Callable;
-
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.longClick;
@@ -20,13 +10,23 @@ import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
-import static androidx.test.espresso.matcher.ViewMatchers.withParent;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.core.StringEndsWith.endsWith;
-import static org.odk.collect.android.support.CustomMatchers.withIndex;
+import static org.odk.collect.android.support.matchers.CustomMatchers.withIndex;
+
+import android.os.Build;
+
+import androidx.test.espresso.Espresso;
+
+import org.hamcrest.Matchers;
+import org.odk.collect.android.R;
+import org.odk.collect.android.support.ActivityHelpers;
+import org.odk.collect.android.support.WaitFor;
+import org.odk.collect.android.utilities.FlingRegister;
+
+import java.util.concurrent.Callable;
 
 public class FormEntryPage extends Page<FormEntryPage> {
 
@@ -39,21 +39,12 @@ public class FormEntryPage extends Page<FormEntryPage> {
     @Override
     public FormEntryPage assertOnPage() {
         // Make sure we wait for loading to finish
-        waitFor((Callable<Void>) () -> {
+        WaitFor.waitFor((Callable<Void>) () -> {
             assertTextDoesNotExist(R.string.loading_form);
             return null;
         });
 
         assertToolbarTitle(formName);
-        return this;
-    }
-
-    /**
-     * @deprecated use {@link #swipeToNextQuestion(String)} instead
-     */
-    @Deprecated
-    public FormEntryPage swipeToNextQuestion() {
-        flingLeft();
         return this;
     }
 
@@ -65,22 +56,27 @@ public class FormEntryPage extends Page<FormEntryPage> {
         flingLeft();
 
         if (isRequired) {
-            waitForText("* " + questionText);
+            assertQuestionText("* " + questionText);
         } else {
-            waitForText(questionText);
+            assertQuestionText(questionText);
         }
 
         return this;
     }
 
-    /**
-     * @deprecated use {@link #swipeToNextQuestion(String)} instead
-     */
-    @Deprecated
-    public FormEntryPage swipeToNextQuestion(int repetitions) {
-        for (int i = 0; i < repetitions; i++) {
-            swipeToNextQuestion();
+    public FormEntryPage swipeToPreviousQuestion(String questionText) {
+        return swipeToPreviousQuestion(questionText, false);
+    }
+
+    public FormEntryPage swipeToPreviousQuestion(String questionText, boolean isRequired) {
+        onView(withId(R.id.questionholder)).perform(swipeRight());
+
+        if (isRequired) {
+            assertQuestionText("* " + questionText);
+        } else {
+            assertQuestionText(questionText);
         }
+
         return this;
     }
 
@@ -93,7 +89,7 @@ public class FormEntryPage extends Page<FormEntryPage> {
 
     public FormEndPage swipeToEndScreen() {
         flingLeft();
-        return waitFor(() -> new FormEndPage(formName).assertOnPage());
+        return WaitFor.waitFor(() -> new FormEndPage(formName).assertOnPage());
     }
 
     public ErrorDialog swipeToNextQuestionWithError() {
@@ -103,13 +99,21 @@ public class FormEntryPage extends Page<FormEntryPage> {
 
     public FormEntryPage swipeToNextQuestionWithConstraintViolation(String constraintText) {
         flingLeft();
-        checkIsToastWithMessageDisplayed(constraintText);
+        assertConstraintDisplayed(constraintText);
 
         return this;
     }
 
+    private void assertQuestionText(String text) {
+        onView(withIndex(withId(R.id.text_label), 0)).check(matches(withText(containsString(text))));
+    }
+
     public FormEntryPage clickOptionsIcon() {
-        Espresso.openActionBarOverflowOrOptionsMenu(ActivityHelpers.getActivity());
+        tryAgainOnFail(() -> {
+            Espresso.openActionBarOverflowOrOptionsMenu(ActivityHelpers.getActivity());
+            assertText(R.string.project_settings);
+        });
+
         return this;
     }
 
@@ -130,32 +134,6 @@ public class FormEntryPage extends Page<FormEntryPage> {
         return this;
     }
 
-    /**
-     * @deprecated use {@link #swipeToPreviousQuestion(String)} instead
-     */
-    public FormEntryPage swipeToPreviousQuestion() {
-        onView(withId(R.id.questionholder)).perform(swipeRight());
-        return this;
-    }
-
-    public FormEntryPage swipeToPreviousQuestion(String questionText) {
-        onView(withId(R.id.questionholder)).perform(swipeRight());
-        assertText(questionText);
-        return this;
-    }
-
-    public FormEntryPage swipeToPreviousQuestion(String questionText, boolean isRequired) {
-        onView(withId(R.id.questionholder)).perform(swipeRight());
-
-        if (isRequired) {
-            assertText("* " + questionText);
-        } else {
-            assertText(questionText);
-        }
-
-        return this;
-    }
-
     public FormHierarchyPage clickGoToArrow() {
         onView(withId(R.id.menu_goto)).perform(click());
         return new FormHierarchyPage(formName).assertOnPage();
@@ -171,15 +149,10 @@ public class FormEntryPage extends Page<FormEntryPage> {
         return this;
     }
 
-    public FormEntryPage putTextOnIndex(int index, String text) {
-        onView(withIndex(withClassName(endsWith("Text")), index)).perform(replaceText(text));
-        return this;
-    }
-
     public FormEntryPage deleteGroup(String questionText) {
         onView(withText(questionText)).perform(longClick());
         onView(withText(R.string.delete_repeat)).perform(click());
-        onView(withText(R.string.discard_group)).perform(click());
+        clickOnButtonInDialog(R.string.discard_group, this);
         return this;
     }
 
@@ -198,21 +171,6 @@ public class FormEntryPage extends Page<FormEntryPage> {
         return this;
     }
 
-    public FormEntryPage clickOnDoNotAddGroup() {
-        clickOnString(R.string.dont_add_repeat);
-        return this;
-    }
-
-    public FormEndPage clickOnDoNotAddGroupEndingForm() {
-        clickOnString(R.string.dont_add_repeat);
-        return new FormEndPage(formName).assertOnPage();
-    }
-
-    public FormEntryPage clickOnAddGroup() {
-        clickOnString(R.string.add_repeat);
-        return this;
-    }
-
     public FormEntryPage clickSave() {
         onView(withId(R.id.menu_save)).perform(click());
         return this;
@@ -221,22 +179,6 @@ public class FormEntryPage extends Page<FormEntryPage> {
     public ChangesReasonPromptPage clickSaveWithChangesReasonPrompt() {
         onView(withId(R.id.menu_save)).perform(click());
         return new ChangesReasonPromptPage(formName).assertOnPage();
-    }
-
-    public FormEntryPage checkBackNavigationButtonIsNotsDisplayed() {
-        onView(withId(R.id.form_back_button)).check(matches(not(isDisplayed())));
-        return this;
-    }
-
-    public FormEntryPage checkNextNavigationButtonIsDisplayed() {
-        onView(withId(R.id.form_forward_button)).check(matches(isDisplayed()));
-        return this;
-    }
-
-    public FormEntryPage checkAreNavigationButtonsNotDisplayed() {
-        onView(withId(R.id.form_forward_button)).check(matches(not(isDisplayed())));
-        onView(withId(R.id.form_back_button)).check(matches(not(isDisplayed())));
-        return this;
     }
 
     public AddNewRepeatDialog clickPlus(String repeatName) {
@@ -262,13 +204,23 @@ public class FormEntryPage extends Page<FormEntryPage> {
 
     public AddNewRepeatDialog swipeToNextQuestionWithRepeatGroup(String repeatName) {
         flingLeft();
-        return waitFor(() -> new AddNewRepeatDialog(repeatName).assertOnPage());
+        return WaitFor.waitFor(() -> new AddNewRepeatDialog(repeatName).assertOnPage());
+    }
+
+    public AddNewRepeatDialog swipeToPreviousQuestionWithRepeatGroup(String repeatName) {
+        flingRight();
+        return WaitFor.waitFor(() -> new AddNewRepeatDialog(repeatName).assertOnPage());
     }
 
     public FormEntryPage answerQuestion(String question, String answer) {
         assertText(question);
         inputText(answer);
         closeSoftKeyboard();
+        return this;
+    }
+
+    public FormEntryPage answerQuestion(int index, String answer) {
+        onView(withIndex(withClassName(endsWith("Text")), index)).perform(replaceText(answer));
         return this;
     }
 
@@ -282,7 +234,22 @@ public class FormEntryPage extends Page<FormEntryPage> {
             FlingRegister.attemptingFling();
             onView(withId(R.id.questionholder)).perform(swipeLeft());
 
-            waitFor(() -> {
+            WaitFor.waitFor(() -> {
+                if (FlingRegister.isFlingDetected()) {
+                    return true;
+                } else {
+                    throw new RuntimeException("Fling never detected!");
+                }
+            });
+        }, 5);
+    }
+
+    private void flingRight() {
+        tryAgainOnFail(() -> {
+            FlingRegister.attemptingFling();
+            onView(withId(R.id.questionholder)).perform(swipeRight());
+
+            WaitFor.waitFor(() -> {
                 if (FlingRegister.isFlingDetected()) {
                     return true;
                 } else {
@@ -302,11 +269,6 @@ public class FormEntryPage extends Page<FormEntryPage> {
         return this;
     }
 
-    public FormEntryPage closeSelectMinimalDialog() {
-        onView(allOf(instanceOf(AppCompatImageButton.class), withParent(withId(R.id.toolbar)))).perform(click());
-        return this;
-    }
-
     public FormEntryPage assertSelectMinimalDialogAnswer(String answer) {
         onView(withId(R.id.answer)).check(matches(withText(answer)));
         return this;
@@ -319,22 +281,19 @@ public class FormEntryPage extends Page<FormEntryPage> {
         return okDialog;
     }
 
-    public OkDialog clickGoToArrowWhileRecording() {
-        onView(withId(R.id.menu_goto)).perform(click());
-        OkDialog okDialog = new OkDialog().assertOnPage();
-        assertText(R.string.recording_warning);
-        return okDialog;
-    }
-
-    public OkDialog clickGeneralSettingsWhileRecording() {
-        onView(withText(getTranslatedString(R.string.project_settings))).perform(click());
-        OkDialog okDialog = new OkDialog().assertOnPage();
-        assertText(R.string.recording_warning);
-        return okDialog;
-    }
-
     public CancelRecordingDialog clickRecordAudio() {
         clickOnString(R.string.record_audio);
         return new CancelRecordingDialog(formName);
+    }
+
+    public void assertConstraintDisplayed(String constraintText) {
+        // Constraints warnings show as dialogs in Android 11+
+        if (Build.VERSION.SDK_INT < 30) {
+            checkIsToastWithMessageDisplayed(constraintText);
+        } else {
+            new OkDialog().assertOnPage()
+                    .assertText(constraintText)
+                    .clickOK(this);
+        }
     }
 }

@@ -9,13 +9,13 @@ import org.junit.runner.RunWith
 import org.odk.collect.android.R
 import org.odk.collect.android.injection.config.AppDependencyModule
 import org.odk.collect.android.metadata.InstallIDProvider
-import org.odk.collect.android.support.CollectTestRule
-import org.odk.collect.android.support.ResetStateRule
-import org.odk.collect.android.support.TestRuleChain
 import org.odk.collect.android.support.pages.MainMenuPage
 import org.odk.collect.android.support.pages.ProjectSettingsPage
 import org.odk.collect.android.support.pages.SaveOrIgnoreDialog
 import org.odk.collect.android.support.pages.UserAndDeviceIdentitySettingsPage
+import org.odk.collect.android.support.rules.CollectTestRule
+import org.odk.collect.android.support.rules.ResetStateRule
+import org.odk.collect.android.support.rules.TestRuleChain
 import org.odk.collect.android.utilities.DeviceDetailsProvider
 
 @RunWith(AndroidJUnit4::class)
@@ -43,8 +43,8 @@ class FormMetadataSettingsTest {
     fun settingMetadata_letsThemBeIncludedInAForm() {
         rule.startAtMainMenu()
             .copyForm("metadata.xml")
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickUserAndDeviceIdentity()
             .clickFormMetadata()
             .clickUsername()
@@ -70,8 +70,8 @@ class FormMetadataSettingsTest {
     fun settingServerUsername_usedAsFallbackForMetadataUsername() {
         rule.startAtMainMenu()
             .copyForm("metadata.xml")
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickServerSettings()
             .clickServerUsername()
             .inputText("Chino")
@@ -82,8 +82,8 @@ class FormMetadataSettingsTest {
             .assertText("Chino")
             .pressBack(SaveOrIgnoreDialog("Metadata", MainMenuPage()))
             .clickIgnoreChanges()
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickUserAndDeviceIdentity()
             .clickFormMetadata()
             .clickUsername()
@@ -100,8 +100,8 @@ class FormMetadataSettingsTest {
     fun deviceIdentifiersAreDisplayedInSettings() {
         rule.startAtMainMenu()
             .copyForm("metadata.xml")
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickUserAndDeviceIdentity()
             .clickFormMetadata()
             .assertPreference(R.string.device_id, deviceDetailsProvider.deviceId)
@@ -119,8 +119,8 @@ class FormMetadataSettingsTest {
     fun metadataProperties_shouldBeReloadedAfterSwitchingProjects() {
         rule.startAtMainMenu()
             .copyForm("metadata.xml")
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickUserAndDeviceIdentity()
             .clickFormMetadata()
             .clickEmail()
@@ -137,9 +137,9 @@ class FormMetadataSettingsTest {
             .pressBack(MainMenuPage())
 
             .addAndSwitchToProject("https://second-project.com")
-            .copyForm("metadata.xml", "second-project.com")
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .copyForm("metadata.xml", projectName = "second-project.com")
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickUserAndDeviceIdentity()
             .clickFormMetadata()
             .clickEmail()
@@ -163,7 +163,7 @@ class FormMetadataSettingsTest {
             .swipeToEndScreen()
             .clickSaveAndExit()
 
-            .openProjectSettings()
+            .openProjectSettingsDialog()
             .selectProject("Demo project")
             .clickFillBlankForm()
             .clickOnForm("Metadata")

@@ -10,15 +10,15 @@ import org.junit.Test;
 import org.junit.rules.RuleChain;
 import org.junit.runner.RunWith;
 import org.odk.collect.android.R;
-import org.odk.collect.android.support.CollectTestRule;
-import org.odk.collect.android.support.TestRuleChain;
+import org.odk.collect.android.support.rules.CollectTestRule;
+import org.odk.collect.android.support.rules.TestRuleChain;
 import org.odk.collect.android.support.pages.AboutPage;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.odk.collect.android.support.matchers.DrawableMatcher.withImageDrawable;
-import static org.odk.collect.android.support.matchers.RecyclerViewMatcher.withRecyclerView;
+import static org.odk.collect.testshared.RecyclerViewMatcher.withRecyclerView;
 
 //Issue NODK-234
 @RunWith(AndroidJUnit4.class)
@@ -35,7 +35,7 @@ public class AboutPageTest {
     public void when_rotateScreenOnAboutPage_should_notCrash() {
         //TestCase1
         rule.startAtMainMenu()
-                .openProjectSettings()
+                .openProjectSettingsDialog()
                 .clickAbout()
                 .rotateToLandscape(new AboutPage())
                 .assertOnPage()
@@ -46,7 +46,7 @@ public class AboutPageTest {
     public void when_openAboutPage_should_iconsBeVisible() {
         //TestCase2
         rule.startAtMainMenu()
-                .openProjectSettings()
+                .openProjectSettingsDialog()
                 .clickAbout()
                 .assertOnPage();
 
@@ -60,7 +60,7 @@ public class AboutPageTest {
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(0, R.id.imageView))
-                .check(matches(withImageDrawable(R.drawable.ic_website)));
+                .check(matches(withImageDrawable(R.drawable.ic_outline_website_24)));
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(1, R.id.title))
@@ -72,7 +72,7 @@ public class AboutPageTest {
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(1, R.id.imageView))
-                .check(matches(withImageDrawable(R.drawable.ic_forum)));
+                .check(matches(withImageDrawable(R.drawable.ic_outline_forum_24)));
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(2, R.id.title))
@@ -84,7 +84,7 @@ public class AboutPageTest {
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(2, R.id.imageView))
-                .check(matches(withImageDrawable(R.drawable.ic_share)));
+                .check(matches(withImageDrawable(R.drawable.ic_outline_share_24)));
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(3, R.id.title))
@@ -96,7 +96,7 @@ public class AboutPageTest {
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(3, R.id.imageView))
-                .check(matches(withImageDrawable(R.drawable.ic_review_rate)));
+                .check(matches(withImageDrawable(R.drawable.ic_outline_rate_review_24)));
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(4, R.id.title))
@@ -108,14 +108,14 @@ public class AboutPageTest {
 
         onView(withRecyclerView(R.id.recyclerView)
                 .atPositionOnView(4, R.id.imageView))
-                .check(matches(withImageDrawable(R.drawable.ic_stars)));
+                .check(matches(withImageDrawable(R.drawable.ic_outline_stars_24)));
     }
 
     @Test
     public void when_OpenSourcesLibrariesLicenses_should_openSourceLicensesTitleBeDisplayed() {
         //TestCase3
         rule.startAtMainMenu()
-                .openProjectSettings()
+                .openProjectSettingsDialog()
                 .clickAbout()
                 .clickOnOpenSourceLibrariesLicenses();
     }

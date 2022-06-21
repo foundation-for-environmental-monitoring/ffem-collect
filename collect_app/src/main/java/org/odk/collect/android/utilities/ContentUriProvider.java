@@ -23,11 +23,8 @@ import timber.log.Timber;
 public final class ContentUriProvider {
     private static final String HUAWEI_MANUFACTURER = "Huawei";
 
-    private ContentUriProvider() {
-    }
-
     // https://stackoverflow.com/a/41309223/5479029
-    public static Uri getUriForFile(@NonNull Context context, @NonNull String authority, @NonNull File file) {
+    public Uri getUriForFile(@NonNull Context context, @NonNull String authority, @NonNull File file) {
         if (HUAWEI_MANUFACTURER.equalsIgnoreCase(Build.MANUFACTURER)) {
             Timber.w("%s: %s", ContentUriProvider.class.getSimpleName(), "Using a Huawei device Increased likelihood of failure...");
             try {
@@ -50,8 +47,8 @@ public final class ContentUriProvider {
                         Timber.i("%s: %s", ContentUriProvider.class.getSimpleName(), "Completed Android N+ Huawei file copy. Attempting to return the cached file");
                         return FileProvider.getUriForFile(context, authority, cacheLocation);
                     } catch (IOException e1) {
-                        Timber.e(e1, "%s: %s", ContentUriProvider.class.getSimpleName(), "Failed to copy the Huawei file. Re-throwing exception");
-                        throw new IllegalArgumentException("Huawei devices are unsupported for Android N", e1);
+                        Timber.i(e1, "%s: %s", ContentUriProvider.class.getSimpleName(), "Failed to copy the Huawei file. Re-throwing exception");
+                        return null;
                     } finally {
                         IOUtils.closeQuietly(in);
                         IOUtils.closeQuietly(out);

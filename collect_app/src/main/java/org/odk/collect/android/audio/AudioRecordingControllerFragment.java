@@ -14,12 +14,10 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import org.odk.collect.android.R;
-import org.odk.collect.android.analytics.AnalyticsEvents;
 import org.odk.collect.android.databinding.AudioRecordingControllerFragmentBinding;
 import org.odk.collect.android.formentry.BackgroundAudioViewModel;
 import org.odk.collect.android.formentry.FormEntryViewModel;
 import org.odk.collect.android.injection.DaggerUtils;
-import org.odk.collect.android.utilities.TranslationHandler;
 import org.odk.collect.audiorecorder.recording.AudioRecorder;
 import org.odk.collect.audiorecorder.recording.RecordingSession;
 import org.odk.collect.androidshared.data.Consumable;
@@ -29,8 +27,9 @@ import javax.inject.Inject;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
-import static org.odk.collect.android.utilities.DialogUtils.showIfNotShowing;
+import static org.odk.collect.androidshared.ui.DialogFragmentUtils.showIfNotShowing;
 import static org.odk.collect.androidshared.livedata.LiveDataUtils.zip4;
+import static org.odk.collect.strings.localization.LocalizedApplicationKt.getLocalizedString;
 
 public class AudioRecordingControllerFragment extends Fragment {
 
@@ -105,10 +104,10 @@ public class AudioRecordingControllerFragment extends Fragment {
         } else {
             if (hasBackgroundRecording && failedToStart.getValue() != null) {
                 binding.getRoot().setVisibility(VISIBLE);
-                renderRecordingProblem(TranslationHandler.getString(requireContext(), R.string.start_recording_failed));
+                renderRecordingProblem(getLocalizedString(requireContext(), R.string.start_recording_failed));
             } else if (hasBackgroundRecording && !isBackgroundRecordingEnabled) {
                 binding.getRoot().setVisibility(VISIBLE);
-                renderRecordingProblem(TranslationHandler.getString(requireContext(), R.string.recording_disabled, "⋮"));
+                renderRecordingProblem(getLocalizedString(requireContext(), R.string.recording_disabled, "⋮"));
             } else {
                 binding.getRoot().setVisibility(GONE);
             }
@@ -149,7 +148,6 @@ public class AudioRecordingControllerFragment extends Fragment {
             binding.pauseRecording.setContentDescription(getString(R.string.pause_recording));
             binding.pauseRecording.setOnClickListener(v -> {
                 audioRecorder.pause();
-                formEntryViewModel.logFormEvent(AnalyticsEvents.AUDIO_RECORDING_PAUSE);
             });
 
             binding.recordingIcon.setImageDrawable(ContextCompat.getDrawable(requireContext(), R.drawable.ic_baseline_mic_24));

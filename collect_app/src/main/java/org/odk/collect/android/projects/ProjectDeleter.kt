@@ -2,12 +2,12 @@ package org.odk.collect.android.projects
 
 import org.odk.collect.android.backgroundwork.FormUpdateScheduler
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.utilities.ChangeLockProvider
 import org.odk.collect.forms.instances.Instance
 import org.odk.collect.forms.instances.InstancesRepository
 import org.odk.collect.projects.Project
 import org.odk.collect.projects.ProjectsRepository
+import org.odk.collect.settings.SettingsProvider
 import java.io.File
 
 class ProjectDeleter(
@@ -53,8 +53,8 @@ class ProjectDeleter(
         formUpdateScheduler.cancelUpdates(currentProject.uuid)
         instanceSubmitScheduler.cancelSubmit(currentProject.uuid)
 
-        settingsProvider.getGeneralSettings(currentProject.uuid).clear()
-        settingsProvider.getAdminSettings(currentProject.uuid).clear()
+        settingsProvider.getUnprotectedSettings(currentProject.uuid).clear()
+        settingsProvider.getProtectedSettings(currentProject.uuid).clear()
 
         projectsRepository.delete(currentProject.uuid)
 

@@ -1,36 +1,5 @@
 package org.odk.collect.android.audio;
 
-import android.app.Application;
-import android.view.View;
-
-import androidx.annotation.NonNull;
-import androidx.fragment.app.testing.FragmentScenario;
-import androidx.lifecycle.ViewModel;
-import androidx.test.core.app.ApplicationProvider;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.odk.collect.analytics.Analytics;
-import org.odk.collect.android.R;
-import org.odk.collect.android.formentry.BackgroundAudioViewModel;
-import org.odk.collect.android.formentry.FormEntryViewModel;
-import org.odk.collect.android.injection.config.AppDependencyModule;
-import org.odk.collect.android.permissions.PermissionsChecker;
-import org.odk.collect.android.preferences.source.SettingsProvider;
-import org.odk.collect.android.support.CollectHelpers;
-import org.odk.collect.android.utilities.ExternalWebPageHelper;
-import org.odk.collect.audiorecorder.recorder.Output;
-import org.odk.collect.audiorecorder.recording.AudioRecorder;
-import org.odk.collect.audiorecorder.testsupport.StubAudioRecorder;
-import org.odk.collect.androidshared.livedata.MutableNonNullLiveData;
-import org.odk.collect.utilities.Clock;
-import org.robolectric.annotation.Config;
-
-import java.io.File;
-import java.io.IOException;
-
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
@@ -39,6 +8,37 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.odk.collect.testshared.RobolectricHelpers.getFragmentByClass;
 import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Application;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.testing.FragmentScenario;
+import androidx.lifecycle.ViewModel;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.odk.collect.analytics.Analytics;
+import org.odk.collect.android.R;
+import org.odk.collect.android.formentry.BackgroundAudioViewModel;
+import org.odk.collect.android.formentry.FormEntryViewModel;
+import org.odk.collect.android.injection.config.AppDependencyModule;
+import org.odk.collect.android.support.CollectHelpers;
+import org.odk.collect.android.utilities.ExternalWebPageHelper;
+import org.odk.collect.androidshared.livedata.MutableNonNullLiveData;
+import org.odk.collect.audiorecorder.recorder.Output;
+import org.odk.collect.audiorecorder.recording.AudioRecorder;
+import org.odk.collect.audiorecorder.testsupport.StubAudioRecorder;
+import org.odk.collect.fragmentstest.FragmentScenarioLauncherRule;
+import org.odk.collect.permissions.PermissionsChecker;
+import org.odk.collect.settings.SettingsProvider;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
 
 @RunWith(AndroidJUnit4.class)
 public class AudioRecordingControllerFragmentTest {
@@ -49,6 +49,9 @@ public class AudioRecordingControllerFragmentTest {
     private MutableNonNullLiveData<Boolean> hasBackgroundRecording;
     private MutableNonNullLiveData<Boolean> isBackgroundRecordingEnabled;
     private ExternalWebPageHelper externalWebPageHelper;
+
+    @Rule
+    public FragmentScenarioLauncherRule launcherRule = new FragmentScenarioLauncherRule(R.style.Theme_MaterialComponents);
 
     @Before
     public void setup() throws IOException {
@@ -69,8 +72,8 @@ public class AudioRecordingControllerFragmentTest {
         CollectHelpers.overrideAppDependencyModule(new AppDependencyModule() {
 
             @Override
-            public BackgroundAudioViewModel.Factory providesBackgroundAudioViewModelFactory(AudioRecorder audioRecorder, SettingsProvider settingsProvider, PermissionsChecker permissionsChecker, Clock clock, Analytics analytics) {
-                return new BackgroundAudioViewModel.Factory(audioRecorder, settingsProvider.getGeneralSettings(), permissionsChecker, clock) {
+            public BackgroundAudioViewModel.Factory providesBackgroundAudioViewModelFactory(AudioRecorder audioRecorder, SettingsProvider settingsProvider, PermissionsChecker permissionsChecker, Analytics analytics) {
+                return new BackgroundAudioViewModel.Factory(audioRecorder, settingsProvider.getUnprotectedSettings(), permissionsChecker, System::currentTimeMillis) {
                     @NonNull
                     @Override
                     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
@@ -80,8 +83,8 @@ public class AudioRecordingControllerFragmentTest {
             }
 
             @Override
-            public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Clock clock, Analytics analytics) {
-                return new FormEntryViewModel.Factory(clock) {
+            public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Analytics analytics) {
+                return new FormEntryViewModel.Factory(System::currentTimeMillis) {
                     @NonNull
                     @Override
                     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
@@ -100,16 +103,13 @@ public class AudioRecordingControllerFragmentTest {
                 return externalWebPageHelper;
             }
         });
-
-        // Needed to inflate views with theme attributes - needs to be a "real theme" because of DialogFragment
-        ApplicationProvider.getApplicationContext().setTheme(R.style.Theme_Collect_Light);
     }
 
     @Test
     public void updatesTimecode() {
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.timeCode.getText().toString(), equalTo("00:00"));
 
@@ -122,7 +122,7 @@ public class AudioRecordingControllerFragmentTest {
     public void updatesWaveform() {
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.volumeBar.getLatestAmplitude(), equalTo(0));
 
@@ -135,7 +135,7 @@ public class AudioRecordingControllerFragmentTest {
     public void clickingPause_pausesRecording() {
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             fragment.binding.pauseRecording.performClick();
             assertThat(audioRecorder.getCurrentSession().getValue().getPaused(), is(true));
@@ -147,7 +147,7 @@ public class AudioRecordingControllerFragmentTest {
         audioRecorder.start("session", Output.AAC);
         audioRecorder.pause();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             fragment.binding.pauseRecording.performClick();
             assertThat(audioRecorder.getCurrentSession().getValue().getPaused(), is(false));
@@ -159,7 +159,7 @@ public class AudioRecordingControllerFragmentTest {
         audioRecorder.start("session", Output.AAC);
         audioRecorder.pause();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(shadowOf(fragment.binding.pauseRecording.getIcon()).getCreatedFromResId(), is(R.drawable.ic_baseline_mic_24));
             assertThat(fragment.binding.pauseRecording.getContentDescription(), is(fragment.getString(R.string.resume_recording)));
@@ -171,7 +171,7 @@ public class AudioRecordingControllerFragmentTest {
         audioRecorder.start("session", Output.AAC);
         audioRecorder.pause();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(shadowOf(fragment.binding.recordingIcon.getDrawable()).getCreatedFromResId(), is(R.drawable.ic_pause_24dp));
         });
@@ -183,7 +183,7 @@ public class AudioRecordingControllerFragmentTest {
         audioRecorder.pause();
         audioRecorder.resume();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(shadowOf(fragment.binding.pauseRecording.getIcon()).getCreatedFromResId(), is(R.drawable.ic_pause_24dp));
             assertThat(fragment.binding.pauseRecording.getContentDescription(), is(fragment.getString(R.string.pause_recording)));
@@ -196,7 +196,7 @@ public class AudioRecordingControllerFragmentTest {
         audioRecorder.pause();
         audioRecorder.resume();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(shadowOf(fragment.binding.recordingIcon.getDrawable()).getCreatedFromResId(), is(R.drawable.ic_baseline_mic_24));
         });
@@ -207,7 +207,7 @@ public class AudioRecordingControllerFragmentTest {
     public void whenSDKOlderThan24_hidesPauseButton() {
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.pauseRecording.getVisibility(), is(View.GONE));
         });
@@ -218,7 +218,7 @@ public class AudioRecordingControllerFragmentTest {
     public void whenSDK24OrNewer_showsPauseButton() {
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.pauseRecording.getVisibility(), is(View.VISIBLE));
         });
@@ -229,7 +229,7 @@ public class AudioRecordingControllerFragmentTest {
         hasBackgroundRecording.setValue(true);
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.controls.getVisibility(), is(View.GONE));
         });
@@ -240,7 +240,7 @@ public class AudioRecordingControllerFragmentTest {
         hasBackgroundRecording.setValue(true);
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.help.getVisibility(), is(View.VISIBLE));
 
@@ -255,7 +255,7 @@ public class AudioRecordingControllerFragmentTest {
         hasBackgroundRecording.setValue(false);
         audioRecorder.start("session", Output.AAC);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.help.getVisibility(), is(View.GONE));
         });
@@ -263,7 +263,7 @@ public class AudioRecordingControllerFragmentTest {
 
     @Test
     public void whenThereIsAnErrorStartingRecording_showsErrorDialog() {
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
 
         audioRecorder.failOnStart();
         audioRecorder.start("blah", Output.AAC);
@@ -278,7 +278,7 @@ public class AudioRecordingControllerFragmentTest {
         hasBackgroundRecording.setValue(true);
         isBackgroundRecordingEnabled.setValue(false);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.getRoot().getVisibility(), is(View.VISIBLE));
             assertThat(fragment.binding.timeCode.getText(), is(fragment.getString(R.string.recording_disabled, "⋮")));
@@ -293,7 +293,7 @@ public class AudioRecordingControllerFragmentTest {
         hasBackgroundRecording.setValue(false);
         isBackgroundRecordingEnabled.setValue(false);
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
         scenario.onFragment(fragment -> {
             assertThat(fragment.binding.getRoot().getVisibility(), is(View.GONE));
         });
@@ -305,7 +305,7 @@ public class AudioRecordingControllerFragmentTest {
         isBackgroundRecordingEnabled.setValue(true);
         audioRecorder.failOnStart();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
 
         audioRecorder.start("blah", Output.AAC_LOW);
         audioRecorder.cleanUp();
@@ -325,7 +325,7 @@ public class AudioRecordingControllerFragmentTest {
         isBackgroundRecordingEnabled.setValue(true);
         audioRecorder.failOnStart();
 
-        FragmentScenario<AudioRecordingControllerFragment> scenario = FragmentScenario.launch(AudioRecordingControllerFragment.class);
+        FragmentScenario<AudioRecordingControllerFragment> scenario = launcherRule.launchInContainer(AudioRecordingControllerFragment.class);
 
         audioRecorder.start("blah", Output.AAC_LOW);
         audioRecorder.cleanUp();

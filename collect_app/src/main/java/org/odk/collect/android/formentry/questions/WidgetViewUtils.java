@@ -1,8 +1,10 @@
 package org.odk.collect.android.formentry.questions;
 
+import static android.view.View.GONE;
+import static org.odk.collect.android.utilities.ViewUtils.dpFromPx;
+
 import android.content.Context;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -17,13 +19,10 @@ import androidx.annotation.IdRes;
 import com.google.android.material.button.MaterialButton;
 
 import org.odk.collect.android.R;
-import org.odk.collect.android.utilities.MultiClickGuard;
 import org.odk.collect.android.utilities.ThemeUtils;
 import org.odk.collect.android.widgets.QuestionWidget;
 import org.odk.collect.android.widgets.interfaces.ButtonClickListener;
-
-import static android.view.View.GONE;
-import static org.odk.collect.android.utilities.ViewUtils.dpFromPx;
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
 
 public final class WidgetViewUtils {
 
@@ -51,7 +50,7 @@ public final class WidgetViewUtils {
         return createAnswerTextView(context, "", answerFontSize);
     }
 
-    public static TextView createAnswerTextView(Context context, String text, int answerFontSize) {
+    public static TextView createAnswerTextView(Context context, CharSequence text, int answerFontSize) {
         TextView textView = new TextView(context);
 
         textView.setId(R.id.answer_text);
@@ -63,13 +62,12 @@ public final class WidgetViewUtils {
         return textView;
     }
 
-    public static ImageView createAnswerImageView(Context context, Bitmap bitmap) {
+    public static ImageView createAnswerImageView(Context context) {
         final ImageView imageView = new ImageView(context);
         imageView.setId(View.generateViewId());
         imageView.setTag("ImageView");
         imageView.setPadding(10, 10, 10, 10);
         imageView.setAdjustViewBounds(true);
-        imageView.setImageBitmap(bitmap);
         return imageView;
     }
 

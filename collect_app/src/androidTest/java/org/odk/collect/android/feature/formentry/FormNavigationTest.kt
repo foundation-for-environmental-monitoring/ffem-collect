@@ -19,20 +19,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.odk.collect.android.R
-import org.odk.collect.android.support.CollectTestRule
-import org.odk.collect.android.support.ResetStateRule
-import org.odk.collect.android.support.TestRuleChain
 import org.odk.collect.android.support.pages.AccessControlPage
 import org.odk.collect.android.support.pages.FormEntryPage
 import org.odk.collect.android.support.pages.MainMenuPage
 import org.odk.collect.android.support.pages.ProjectSettingsPage
+import org.odk.collect.android.support.rules.CollectTestRule
+import org.odk.collect.android.support.rules.TestRuleChain
 
 class FormNavigationTest {
     var rule = CollectTestRule()
 
     @get:Rule
     var copyFormChain: RuleChain = TestRuleChain.chain()
-        .around(ResetStateRule())
         .around(rule)
 
     @Test // TestCase14
@@ -56,8 +54,8 @@ class FormNavigationTest {
     @Test
     fun whenNavigatingBackwardsIsDisabled_showsAndHidesButtonsCorrectlyOnEachScreen() {
         rule.startAtMainMenu()
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickAccessControl()
             .clickFormEntrySettings()
             .clickMovingBackwards()
@@ -80,8 +78,8 @@ class FormNavigationTest {
     @Test
     fun whenButtonsDisabled_buttonsNotShown() {
         rule.startAtMainMenu()
-            .openProjectSettings()
-            .clickGeneralSettings()
+            .openProjectSettingsDialog()
+            .clickSettings()
             .clickOnUserInterface()
             .clickNavigation()
             .clickSwipes()

@@ -10,16 +10,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import com.google.android.gms.common.GoogleApiAvailability
 import org.odk.collect.androidshared.data.getState
 import org.odk.collect.androidshared.ui.ReturnToAppActivity
-import org.odk.collect.location.GoogleFusedLocationClient
 import org.odk.collect.location.Location
 import org.odk.collect.location.LocationClient
 import org.odk.collect.location.LocationClientProvider
 import org.odk.collect.location.R
-import org.odk.collect.location.tracker.ForegroundServiceLocationTracker.Companion.notificationIcon
-import org.odk.collect.strings.getLocalizedString
+import org.odk.collect.strings.localization.getLocalizedString
 
 private const val LOCATION_KEY = "location"
 
@@ -29,29 +26,26 @@ class ForegroundServiceLocationTracker(private val application: Application) : L
         return application.getState().get(LOCATION_KEY)
     }
 
-    override fun start() {
-        application.startService(Intent(application, LocationTrackerService::class.java))
+    override fun start(retainMockAccuracy: Boolean, updateInterval: Long?) {
+        val intent = Intent(application, LocationTrackerService::class.java).also { intent ->
+            intent.putExtra(LocationTrackerService.EXTRA_RETAIN_MOCK_ACCURACY, retainMockAccuracy)
+            updateInterval?.let {
+                intent.putExtra(LocationTrackerService.EXTRA_UPDATE_INTERVAL, it)
+            }
+        }
+
+        application.startService(intent)
     }
 
     override fun stop() {
         application.stopService(Intent(application, LocationTrackerService::class.java))
-    }
-
-    companion object {
-
-        @JvmStatic
-        var notificationIcon: Int? = null
     }
 }
 
 class LocationTrackerService : Service() {
 
     private val locationClient: LocationClient by lazy {
-        LocationClientProvider.getClient(
-            this,
-            { GoogleFusedLocationClient(application) },
-            GoogleApiAvailability.getInstance()
-        )
+        LocationClientProvider.getClient(application)
     }
 
     override fun onBind(intent: Intent?): IBinder? {
@@ -64,6 +58,21 @@ class LocationTrackerService : Service() {
             NOTIFICATION_ID,
             createNotification()
         )
+
+        locationClient.setRetainMockAccuracy(
+            intent?.getBooleanExtra(
+                EXTRA_RETAIN_MOCK_ACCURACY,
+                false
+            ) ?: false
+        )
+
+        if (intent?.hasExtra(EXTRA_UPDATE_INTERVAL) == true) {
+            val interval = intent.getLongExtra(EXTRA_UPDATE_INTERVAL, -1)
+            locationClient.setUpdateIntervals(
+                interval,
+                interval / 2
+            )
+        }
 
         locationClient.setListener(object : LocationClient.LocationClientListener {
             override fun onClientStart() {
@@ -90,22 +99,22 @@ class LocationTrackerService : Service() {
 
     override fun onDestroy() {
         locationClient.stop()
+        application.getState().clear(LOCATION_KEY)
     }
 
     private fun createNotification(): Notification {
         val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle(getLocalizedString(R.string.location_tracking_notification_title))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(createNotificationIntent())
-
-        notificationIcon?.let { notification.setSmallIcon(it) }
 
         return notification
             .build()
     }
 
     private fun createNotificationIntent() =
-        PendingIntent.getActivity(this, 0, Intent(this, ReturnToAppActivity::class.java), 0)
+        PendingIntent.getActivity(this, 0, Intent(this, ReturnToAppActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
     private fun setupNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -122,6 +131,9 @@ class LocationTrackerService : Service() {
     }
 
     companion object {
+        const val EXTRA_RETAIN_MOCK_ACCURACY = "retain_mock_accuracy"
+        const val EXTRA_UPDATE_INTERVAL = "update_interval"
+
         private const val NOTIFICATION_ID = 1
         private const val NOTIFICATION_CHANNEL = "location_tracking"
     }

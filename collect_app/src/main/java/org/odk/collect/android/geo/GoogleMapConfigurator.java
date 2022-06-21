@@ -1,5 +1,10 @@
 package org.odk.collect.android.geo;
 
+import static org.odk.collect.androidshared.ui.PrefUtils.createListPref;
+import static org.odk.collect.androidshared.ui.PrefUtils.getInt;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_GOOGLE_MAP_STYLE;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_REFERENCE_LAYER;
+
 import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Bundle;
@@ -10,19 +15,17 @@ import androidx.preference.Preference;
 import com.google.common.collect.ImmutableSet;
 
 import org.odk.collect.android.R;
-import org.odk.collect.android.geo.MbtilesFile.LayerType;
-import org.odk.collect.android.preferences.PrefUtils;
-import org.odk.collect.shared.Settings;
 import org.odk.collect.android.utilities.PlayServicesChecker;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.maps.MapConfigurator;
+import org.odk.collect.maps.layers.MbtilesFile;
+import org.odk.collect.maps.layers.MbtilesFile.LayerType;
+import org.odk.collect.shared.settings.Settings;
 
 import java.io.File;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_GOOGLE_MAP_STYLE;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_REFERENCE_LAYER;
 
 class GoogleMapConfigurator implements MapConfigurator {
     private final String prefKey;
@@ -42,7 +45,7 @@ class GoogleMapConfigurator implements MapConfigurator {
 
     @Override public void showUnavailableMessage(Context context) {
         if (!isGoogleMapsSdkAvailable(context)) {
-            ToastUtils.showLongToast(context.getString(
+            ToastUtils.showLongToast(context, context.getString(
                 R.string.basemap_source_unavailable, context.getString(sourceLabelId)));
         }
         if (!isGooglePlayServicesAvailable(context)) {
@@ -61,12 +64,7 @@ class GoogleMapConfigurator implements MapConfigurator {
         return new PlayServicesChecker().isGooglePlayServicesAvailable(context);
     }
 
-    @Override public MapFragment createMapFragment(Context context) {
-        // Brand change ----
-        return null;
-    }
-
-    @Override public List<Preference> createPrefs(Context context) {
+    @Override public List<Preference> createPrefs(Context context, Settings settings) {
         int[] labelIds = new int[options.length];
         String[] values = new String[options.length];
         for (int i = 0; i < options.length; i++) {
@@ -75,8 +73,8 @@ class GoogleMapConfigurator implements MapConfigurator {
         }
         String prefTitle = context.getString(
             R.string.map_style_label, context.getString(sourceLabelId));
-        return Collections.singletonList(PrefUtils.createListPref(
-            context, prefKey, prefTitle, labelIds, values
+        return Collections.singletonList(createListPref(
+            context, prefKey, prefTitle, labelIds, values, settings
         ));
     }
 

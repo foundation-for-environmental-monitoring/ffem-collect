@@ -1,5 +1,9 @@
 package org.odk.collect.android.widgets;
 
+import static org.hamcrest.CoreMatchers.instanceOf;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+
 import android.app.Activity;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -11,7 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.odk.collect.android.support.CollectHelpers;
 import org.odk.collect.android.support.MockFormEntryPromptBuilder;
-import org.odk.collect.android.support.TestScreenContextActivity;
+import org.odk.collect.android.support.WidgetTestActivity;
 import org.odk.collect.android.widgets.items.LabelWidget;
 import org.odk.collect.android.widgets.items.LikertWidget;
 import org.odk.collect.android.widgets.items.ListMultiWidget;
@@ -19,13 +23,10 @@ import org.odk.collect.android.widgets.items.ListWidget;
 import org.odk.collect.android.widgets.items.SelectMultiImageMapWidget;
 import org.odk.collect.android.widgets.items.SelectMultiMinimalWidget;
 import org.odk.collect.android.widgets.items.SelectMultiWidget;
+import org.odk.collect.android.widgets.items.SelectOneFromMapWidget;
 import org.odk.collect.android.widgets.items.SelectOneImageMapWidget;
 import org.odk.collect.android.widgets.items.SelectOneMinimalWidget;
 import org.odk.collect.android.widgets.items.SelectOneWidget;
-
-import static org.hamcrest.CoreMatchers.instanceOf;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
 
 @RunWith(AndroidJUnit4.class)
 public class WidgetFactoryTest {
@@ -33,9 +34,8 @@ public class WidgetFactoryTest {
 
     @Before
     public void setup() {
-        Activity activity = CollectHelpers.buildThemedActivity(TestScreenContextActivity.class).get();
-
-        widgetFactory = new WidgetFactory(activity, false, false, null, null, null, null, null, null, null, null);
+        Activity activity = CollectHelpers.buildThemedActivity(WidgetTestActivity.class).get();
+        widgetFactory = new WidgetFactory(activity, false, false, null, null, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -199,5 +199,16 @@ public class WidgetFactoryTest {
 
         widget = widgetFactory.createWidgetFromPrompt(prompt, null);
         assertThat(widget, instanceOf(SelectMultiWidget.class));
+    }
+
+    @Test
+    public void testCreatingSelectOneFromMapWidget() {
+        FormEntryPrompt prompt = new MockFormEntryPromptBuilder()
+                .withControlType(Constants.CONTROL_SELECT_ONE)
+                .withAppearance("map")
+                .build();
+
+        QuestionWidget widget = widgetFactory.createWidgetFromPrompt(prompt, null);
+        assertThat(widget, instanceOf(SelectOneFromMapWidget.class));
     }
 }

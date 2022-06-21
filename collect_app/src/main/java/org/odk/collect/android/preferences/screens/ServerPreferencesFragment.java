@@ -16,6 +16,12 @@
 
 package org.odk.collect.android.preferences.screens;
 
+import static android.app.Activity.RESULT_OK;
+import static org.odk.collect.android.analytics.AnalyticsEvents.SET_FALLBACK_SHEETS_URL;
+import static org.odk.collect.android.utilities.DialogUtils.showDialog;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_PROTOCOL;
+import static org.odk.collect.settings.keys.ProjectKeys.KEY_SELECTED_GOOGLE_ACCOUNT;
+
 import android.accounts.AccountManager;
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +34,8 @@ import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.jetbrains.annotations.NotNull;
 import org.odk.collect.analytics.Analytics;
 import org.odk.collect.android.R;
@@ -35,14 +43,14 @@ import org.odk.collect.android.backgroundwork.FormUpdateScheduler;
 import org.odk.collect.android.gdrive.GoogleAccountsManager;
 import org.odk.collect.android.injection.DaggerUtils;
 import org.odk.collect.android.listeners.OnBackPressedListener;
-import org.odk.collect.android.listeners.PermissionListener;
-import org.odk.collect.android.permissions.PermissionsProvider;
 import org.odk.collect.android.preferences.ServerPreferencesAdder;
 import org.odk.collect.android.preferences.filters.ControlCharacterFilter;
 import org.odk.collect.android.preferences.filters.WhitespaceFilter;
-import org.odk.collect.android.preferences.keys.ProjectKeys;
 import org.odk.collect.android.utilities.PlayServicesChecker;
-import org.odk.collect.android.utilities.ToastUtils;
+import org.odk.collect.androidshared.ui.ToastUtils;
+import org.odk.collect.permissions.PermissionListener;
+import org.odk.collect.permissions.PermissionsProvider;
+import org.odk.collect.settings.keys.ProjectKeys;
 import org.odk.collect.shared.strings.Md5;
 import org.odk.collect.shared.strings.Validator;
 
@@ -230,7 +238,7 @@ public class ServerPreferencesFragment extends BaseProjectPreferencesFragment im
                     if (Validator.isUrlValid(url)) {
                         preference.setSummary(newValue.toString());
                     } else {
-                        ToastUtils.showShortToast(R.string.url_error);
+                        ToastUtils.showShortToast(requireContext(), R.string.url_error);
                         return false;
                     }
                     break;
@@ -240,7 +248,7 @@ public class ServerPreferencesFragment extends BaseProjectPreferencesFragment im
 
                     // do not allow leading and trailing whitespace
                     if (!username.equals(username.trim())) {
-                        ToastUtils.showShortToast(R.string.username_error_whitespace);
+                        ToastUtils.showShortToast(requireContext(), R.string.username_error_whitespace);
                         return false;
                     }
 
@@ -252,7 +260,7 @@ public class ServerPreferencesFragment extends BaseProjectPreferencesFragment im
 
                     // do not allow leading and trailing whitespace
                     if (!pw.equals(pw.trim())) {
-                        ToastUtils.showShortToast(R.string.password_error_whitespace);
+                        ToastUtils.showShortToast(requireContext(), R.string.password_error_whitespace);
                         return false;
                     }
 
@@ -270,7 +278,7 @@ public class ServerPreferencesFragment extends BaseProjectPreferencesFragment im
                     } else if (url.length() == 0) {
                         preference.setSummary(getString(R.string.google_sheets_url_hint));
                     } else {
-                        ToastUtils.showShortToast(R.string.url_error);
+                        ToastUtils.showShortToast(requireContext(), R.string.url_error);
                         return false;
                     }
                     break;
@@ -301,13 +309,12 @@ public class ServerPreferencesFragment extends BaseProjectPreferencesFragment im
     }
 
     private void runGoogleAccountValidation() {
-        String account = settingsProvider.getGeneralSettings().getString(KEY_SELECTED_GOOGLE_ACCOUNT);
-        String protocol = settingsProvider.getGeneralSettings().getString(KEY_PROTOCOL);
+        String account = settingsProvider.getUnprotectedSettings().getString(KEY_SELECTED_GOOGLE_ACCOUNT);
+        String protocol = settingsProvider.getUnprotectedSettings().getString(KEY_PROTOCOL);
 
         if (TextUtils.isEmpty(account) && protocol.equals(ProjectKeys.PROTOCOL_GOOGLE_SHEETS)) {
 
-            AlertDialog alertDialog = new AlertDialog.Builder(getActivity())
-                    .setIcon(android.R.drawable.ic_dialog_info)
+            AlertDialog alertDialog = new MaterialAlertDialogBuilder(getActivity())
                     .setTitle(R.string.missing_google_account_dialog_title)
                     .setMessage(R.string.missing_google_account_dialog_desc)
                     .setPositiveButton(getString(R.string.ok), (dialog, which) -> dialog.dismiss())
