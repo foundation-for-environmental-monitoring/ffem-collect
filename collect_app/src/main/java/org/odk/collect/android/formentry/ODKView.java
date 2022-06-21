@@ -43,9 +43,11 @@ import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.javarosa.core.model.Constants;
 import org.javarosa.core.model.FormIndex;
@@ -106,17 +108,11 @@ import javax.inject.Inject;
 
 import timber.log.Timber;
 
-import static org.odk.collect.android.injection.DaggerUtils.getComponent;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_EXTERNAL_APP_RECORDING;
-import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
-
 import static android.content.DialogInterface.BUTTON_NEGATIVE;
 import static android.content.DialogInterface.BUTTON_POSITIVE;
 import static io.ffem.collect.android.helper.AppHelper.getUnitText;
 
 import io.ffem.collect.android.widget.RowView;
-import android.app.AlertDialog;
-import android.text.Html;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.appcompat.widget.AppCompatTextView;
@@ -630,7 +626,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
             }
 
             if (answered1) {
-                AlertDialog alertDialog = new AlertDialog.Builder(getContext(), R.style.AlertDialogTheme).create();
+                AlertDialog alertDialog = new MaterialAlertDialogBuilder(getContext()).create();
                 alertDialog.setTitle(getContext().getString(R.string.delete_and_redo));
 
                 String question = buttonText;
@@ -710,24 +706,11 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
         } catch (ExternalParamsException e) {
             Timber.e(e, "ExternalParamsException");
 
-                ToastUtils.showShortToast(getContext(), e.getMessage());
-            } catch (ActivityNotFoundException e) {
-                Timber.d(e, "ActivityNotFoundExcept");
-                if (intentName.startsWith("io.ffem")) {
-                    String appName = intentName.substring(intentName.indexOf(".")).replace(".", " ");
-                    AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), R.style.Theme_AppCompat_Light_Dialog);
-                    builder.setTitle(R.string.app_not_found)
-                            .setMessage(Html.fromHtml(getContext().getString(R.string.install_app, appName)))
-                            .setPositiveButton(R.string.go_to_play_store, (dialogInterface, j)
-                                    -> getContext().startActivity(new Intent(Intent.ACTION_VIEW,
-                                    Uri.parse("https://play.google.com/store/apps/developer?id=Foundation+for+Environmental+Monitoring"))))
-                            .setNegativeButton(android.R.string.cancel,
-                                    (dialogInterface, j) -> dialogInterface.dismiss())
-                            .setCancelable(false)
-                            .show();
-            } else {
-                ToastUtils.showShortToast(getContext(), errorString);
-            }
+            ToastUtils.showShortToast(getContext(), e.getMessage());
+        } catch (ActivityNotFoundException e) {
+            Timber.d(e, "ActivityNotFoundExcept");
+
+            ToastUtils.showShortToast(getContext(), errorString);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -952,7 +935,6 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
         if (widgetValueChangedListener != null) {
             widgetValueChangedListener.widgetValueChanged(changedWidget);
         }
-
     }
 
     private String getIntentString(IFormElement formElement) {
@@ -966,7 +948,7 @@ public class ODKView extends FrameLayout implements OnLongClickListener, WidgetV
                 intentString = intentString.replaceFirst("^ex[:]", "");
             }
 
-            if (intentString.length() < 12 || (!intentString.startsWith("io.ffem"))) {
+            if (intentString.length() < 4) {
                 return null;
             }
         }

@@ -33,10 +33,12 @@ import org.odk.collect.android.activities.viewmodels.CurrentProjectViewModel;
 import org.odk.collect.android.activities.viewmodels.MainMenuViewModel;
 import org.odk.collect.android.gdrive.GoogleDriveActivity;
 import org.odk.collect.android.injection.DaggerUtils;
+import org.odk.collect.android.network.NetworkStateProvider;
 import org.odk.collect.android.projects.ProjectIconView;
 import org.odk.collect.android.projects.ProjectSettingsDialog;
 import org.odk.collect.android.utilities.ApplicationConstants;
 import org.odk.collect.android.utilities.PlayServicesChecker;
+import org.odk.collect.android.utilities.SnackbarUtils;
 import org.odk.collect.android.utilities.ThemeUtils;
 import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
 import org.odk.collect.settings.SettingsProvider;
@@ -46,9 +48,6 @@ import org.odk.collect.settings.keys.ProjectKeys;
 import javax.inject.Inject;
 
 import io.ffem.collect.android.activities.MainMenuActivityBranded;
-import org.odk.collect.android.utilities.ToastUtils;
-
-import static org.odk.collect.android.utilities.DialogUtils.showIfNotShowing;
 
 /**
  * Responsible for displaying buttons to launch the major activities. Launches
@@ -162,7 +161,8 @@ public class MainMenuActivity extends MainMenuActivityBranded {
                 String protocol = settingsProvider.getUnprotectedSettings().getString(ProjectKeys.KEY_PROTOCOL);
                 // brand change ----
                 if (!connectivityProvider.isDeviceOnline()) {
-                    ToastUtils.showShortToast(R.string.no_connection);
+                    SnackbarUtils.showLongSnackbar(findViewById(R.id.drawer_layout),
+                            getString(R.string.no_connection));
                     return;
                 }
                 Intent i;

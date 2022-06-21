@@ -21,6 +21,7 @@ import static org.odk.collect.android.utilities.ApplicationConstants.RequestCode
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.text.Editable;
 import android.text.Selection;
 import android.text.TextWatcher;
@@ -222,25 +223,13 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
 
     @Override
     public void onButtonClick(int buttonId) {
-        waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
-        stringRequester.launch((Activity) getContext(), getRequestCode(), getFormEntryPrompt(), getAnswerForIntent(), (String errorMsg) -> {
-            onException(errorMsg);
-            return null;
-        });
         // Brand change
         if (answerText.getText().toString().isEmpty()) {
             waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
-            try {
-                Intent intent = new ExternalAppIntentProvider().getIntentToRunExternalApp(getContext(), getFormEntryPrompt(), activityAvailability, Collect.getInstance().getPackageManager());
-                // ACTION_SENDTO used for sending text messages or emails doesn't require any results
-                if (ACTION_SENDTO.equals(intent.getAction())) {
-                    getContext().startActivity(intent);
-                } else {
-                    fireActivity(intent);
-                }
-            } catch (Exception | Error e) {
-                onException(e.getMessage());
-            }
+            stringRequester.launch((Activity) getContext(), getRequestCode(), getFormEntryPrompt(), getAnswerForIntent(), (String errorMsg) -> {
+                onException(errorMsg);
+                return null;
+            });
         } else {
             AlertDialog alertDialog = new AlertDialog.Builder(getContext(), R.style.AlertDialogTheme).create();
             alertDialog.setTitle(getContext().getString(R.string.delete_and_redo));
@@ -259,17 +248,10 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
             DialogInterface.OnClickListener quitListener = (dialog, button) -> {
                 if (button == BUTTON_POSITIVE) { // yes
                     waitingForDataRegistry.waitForData(getFormEntryPrompt().getIndex());
-                    try {
-                        Intent intent = new ExternalAppIntentProvider().getIntentToRunExternalApp(getContext(), getFormEntryPrompt(), activityAvailability, Collect.getInstance().getPackageManager());
-                        // ACTION_SENDTO used for sending text messages or emails doesn't require any results
-                        if (ACTION_SENDTO.equals(intent.getAction())) {
-                            getContext().startActivity(intent);
-                        } else {
-                            fireActivity(intent);
-                        }
-                    } catch (Exception | Error e) {
-                        onException(e.getMessage());
-                    }
+                    stringRequester.launch((Activity) getContext(), getRequestCode(), getFormEntryPrompt(), getAnswerForIntent(), (String errorMsg) -> {
+                        onException(errorMsg);
+                        return null;
+                    });
                 }
             };
             alertDialog.setCancelable(true);

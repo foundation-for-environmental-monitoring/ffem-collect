@@ -17,11 +17,11 @@ import org.odk.collect.android.activities.MainMenuActivity
 import org.odk.collect.android.application.initialization.ExistingProjectMigrator
 import org.odk.collect.android.injection.DaggerUtils
 import org.odk.collect.android.logic.PropertyManager
-import org.odk.collect.android.preferences.source.SettingsProvider
 import org.odk.collect.android.projects.CurrentProjectProvider
 import org.odk.collect.android.utilities.ThemeUtils
 import org.odk.collect.android.utilities.WebCredentialsUtils
-import org.odk.collect.projects.Project.Saved
+import org.odk.collect.settings.ODKAppSettingsImporter
+import org.odk.collect.settings.keys.ProjectKeys.KEY_PASSWORD
 import javax.inject.Inject
 
 /**
@@ -44,7 +44,7 @@ class SignInActivity : CollectAbstractActivity() {
 
     @JvmField
     @Inject
-    var settingsProvider: SettingsProvider? = null
+    var settingsImporter: ODKAppSettingsImporter? = null
 
     private var editText: EditText? = null
     private var editPassword: EditText? = null
@@ -63,14 +63,14 @@ class SignInActivity : CollectAbstractActivity() {
             }
             projectMigrator!!.run(projectName!!)
         }
-        webCredentialsUtils = WebCredentialsUtils(settingsProvider.getGeneralSettings())
+        webCredentialsUtils = WebCredentialsUtils(settingsProvider.getUnprotectedSettings())
         if (webCredentialsUtils!!.passwordFromPreferences.isNotEmpty() && !isSettings) {
             startActivity(Intent(baseContext, MainMenuActivity::class.java))
             finish()
         }
         super.onCreate(savedInstanceState)
         val themeUtils = ThemeUtils(this)
-        setTheme(themeUtils.appTheme)
+//        setTheme(themeUtils.appTheme)
         setContentView(R.layout.activity_signin)
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         try {

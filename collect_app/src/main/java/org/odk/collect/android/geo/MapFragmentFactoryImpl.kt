@@ -15,11 +15,12 @@ import org.odk.collect.shared.settings.Settings
 class MapFragmentFactoryImpl(private val settings: Settings) : MapFragmentFactory {
 
     override fun createMapFragment(context: Context): MapFragment {
-        return when {
-            isBasemapOSM(settings.getString(KEY_BASEMAP_SOURCE)) -> OsmDroidMapFragment()
-            settings.getString(KEY_BASEMAP_SOURCE) == BASEMAP_SOURCE_MAPBOX -> MapboxMapFragment()
-            else -> GoogleMapFragment()
-        }
+        return OsmDroidMapFragment()
+//        return when {
+//            isBasemapOSM(settings.getString(KEY_BASEMAP_SOURCE)) -> OsmDroidMapFragment()
+//            settings.getString(KEY_BASEMAP_SOURCE) == BASEMAP_SOURCE_MAPBOX -> MapboxMapFragment()
+//            else -> GoogleMapFragment()
+//        }
     }
 
     private fun isBasemapOSM(basemap: String?): Boolean {

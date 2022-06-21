@@ -62,12 +62,6 @@ import org.odk.collect.android.utilities.WebCredentialsUtils;
 import io.ffem.collect.android.activities.GeneralPreferencesActivity;
 import io.ffem.collect.android.activities.SignInActivity;
 
-import static android.app.Activity.RESULT_OK;
-import static org.odk.collect.android.analytics.AnalyticsEvents.SET_FALLBACK_SHEETS_URL;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_PROTOCOL;
-import static org.odk.collect.android.preferences.keys.ProjectKeys.KEY_SELECTED_GOOGLE_ACCOUNT;
-import static org.odk.collect.android.utilities.DialogUtils.showDialog;
-
 public class ServerPreferencesFragment extends BaseProjectPreferencesFragment implements OnBackPressedListener {
 
     private static final int REQUEST_ACCOUNT_PICKER = 1000;

@@ -14,13 +14,10 @@ import io.ffem.collect.android.util.ApkHelper.isNonStoreVersion
 import org.odk.collect.android.BuildConfig
 import org.odk.collect.android.R
 import org.odk.collect.android.activities.FormDownloadListActivity
-import org.odk.collect.android.configure.SettingsImporter
 import org.odk.collect.android.configure.qr.QRCodeDecoder
-import org.odk.collect.android.gdrive.GoogleDriveActivity
 import org.odk.collect.android.injection.DaggerUtils
-import org.odk.collect.android.preferences.keys.ProjectKeys
-import org.odk.collect.android.utilities.MultiClickGuard
-import org.odk.collect.android.utilities.PlayServicesChecker
+import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard
+import org.odk.collect.settings.ODKAppSettingsImporter
 import java.util.*
 import javax.inject.Inject
 
@@ -30,7 +27,7 @@ open class MainMenuActivityBranded : AppUpdateActivity() {
     lateinit var qrCodeDecoder: QRCodeDecoder
 
     @Inject
-    lateinit var settingsImporter: SettingsImporter
+    lateinit var settingsImporter: ODKAppSettingsImporter
 
     private var toolbar: Toolbar? = null
 
@@ -113,23 +110,7 @@ open class MainMenuActivityBranded : AppUpdateActivity() {
 
     fun getBlankForm() {
         if (MultiClickGuard.allowClick(javaClass.name)) {
-            val protocol = settingsProvider.getGeneralSettings().getString(ProjectKeys.KEY_PROTOCOL)
-            val i: Intent =
-                if (protocol.equals(ProjectKeys.PROTOCOL_GOOGLE_SHEETS, ignoreCase = true)) {
-                    if (PlayServicesChecker().isGooglePlayServicesAvailable(this)) {
-                        Intent(
-                            applicationContext,
-                            GoogleDriveActivity::class.java
-                        )
-                    } else {
-                        PlayServicesChecker().showGooglePlayServicesAvailabilityErrorDialog(this)
-                        return
-                    }
-                } else {
-                    Intent(applicationContext, FormDownloadListActivity::class.java)
-                    //                i.putExtra("isDownloadForms", true);
-                }
-            startActivity(i)
+            startActivity(Intent(applicationContext, FormDownloadListActivity::class.java))
         }
     }
 }

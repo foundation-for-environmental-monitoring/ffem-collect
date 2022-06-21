@@ -138,11 +138,11 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
         if (Appearances.hasAppearance(getFormEntryPrompt(), Appearances.EX)) {
             if (getFormEntryPrompt().getAnswerText() != null && !questionDetails.getPrompt().getAnswerText().isEmpty()) {
                 audioVideoImageTextLabel.setVisibility(VISIBLE);
-                setupQuestionLabel(audioVideoImageTextLabel, formEntryPrompt);
+                setupQuestionLabel();
             }
         } else {
             audioVideoImageTextLabel.setVisibility(VISIBLE);
-            setupQuestionLabel(audioVideoImageTextLabel, formEntryPrompt);
+            setupQuestionLabel();
         }
 
         helpTextLayout = findViewById(R.id.help_text);
@@ -378,7 +378,12 @@ public abstract class QuestionWidget extends FrameLayout implements Widget {
     }
 
     public void showAnswerContainer() {
-        findViewById(R.id.space_box).setVisibility(GONE);
+        // Brand change
+        try {
+            findViewById(R.id.space_box).setVisibility(GONE);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         findViewById(R.id.answer_container).setVisibility(VISIBLE);
     }
 

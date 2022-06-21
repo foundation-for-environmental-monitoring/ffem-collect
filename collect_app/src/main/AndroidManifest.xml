@@ -216,7 +216,8 @@ the specific language governing permissions and limitations under the License.
         <activity-alias
             android:name=".activities.FormEntryActivity"
             android:targetActivity=".activities.FormEntryActivity"
-            tools:ignore="AppLinkUrlError">
+            tools:ignore="AppLinkUrlError"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
@@ -291,11 +292,6 @@ the specific language governing permissions and limitations under the License.
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="vnd.android.cursor.dir/vnd.ffem.instance" />
             </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".activities.SplashScreenActivity"
-            android:targetActivity=".activities.SplashScreenActivity">
         </activity-alias>
 
         <!-- Enable Shortcuts for Command Actions -->

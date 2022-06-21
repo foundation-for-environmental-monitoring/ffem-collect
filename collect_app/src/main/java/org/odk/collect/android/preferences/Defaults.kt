@@ -1,7 +1,7 @@
 package org.odk.collect.android.preferences
 
-import com.google.android.gms.maps.GoogleMap
-import com.mapbox.mapboxsdk.maps.Style
+//import com.google.android.gms.maps.GoogleMap
+//import com.mapbox.mapboxsdk.maps.Style
 import org.odk.collect.android.R
 import org.odk.collect.android.application.Collect
 import org.odk.collect.android.utilities.QuestionFontSizeUtils
@@ -15,7 +15,7 @@ object Defaults {
         get() {
             val hashMap = HashMap<String, Any>()
             // odk_server_preferences.xml
-            hashMap[ProjectKeys.KEY_SERVER_URL] = "https://demo.getodk.org"
+            hashMap[ProjectKeys.KEY_SERVER_URL] = "https://kc.kobotoolbox.org"
             hashMap[ProjectKeys.KEY_USERNAME] = ""
             hashMap[ProjectKeys.KEY_PASSWORD] = ""
             // form_management_preferences.xml
@@ -51,11 +51,13 @@ object Defaults {
             hashMap[ProjectKeys.KEY_NAVIGATION] = ProjectKeys.NAVIGATION_BOTH
             hashMap[ProjectKeys.KEY_EXTERNAL_APP_RECORDING] = false
             // map_preferences.xml
-            hashMap[ProjectKeys.KEY_BASEMAP_SOURCE] = ProjectKeys.BASEMAP_SOURCE_GOOGLE
+            // Brand change ------
+            hashMap[ProjectKeys.KEY_BASEMAP_SOURCE] = ProjectKeys.BASEMAP_SOURCE_OSM
             hashMap[ProjectKeys.KEY_CARTO_MAP_STYLE] = "positron"
             hashMap[ProjectKeys.KEY_USGS_MAP_STYLE] = "topographic"
-            hashMap[ProjectKeys.KEY_GOOGLE_MAP_STYLE] = GoogleMap.MAP_TYPE_NORMAL.toString()
-            hashMap[ProjectKeys.KEY_MAPBOX_MAP_STYLE] = Style.MAPBOX_STREETS
+// Brand change ----
+//            hashMap[ProjectKeys.KEY_GOOGLE_MAP_STYLE] = GoogleMap.MAP_TYPE_NORMAL.toString()
+//            hashMap[ProjectKeys.KEY_MAPBOX_MAP_STYLE] = Style.MAPBOX_STREETS
             return hashMap
         }
 

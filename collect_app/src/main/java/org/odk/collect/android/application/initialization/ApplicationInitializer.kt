@@ -4,8 +4,8 @@ import android.app.Application
 import android.os.Handler
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.startup.AppInitializer
-import com.google.android.gms.maps.MapView
-import com.google.android.gms.maps.MapsInitializer
+//import com.google.android.gms.maps.MapView
+//import com.google.android.gms.maps.MapsInitializer
 import net.danlew.android.joda.JodaTimeInitializer
 import org.javarosa.core.model.CoreModelModule
 import org.javarosa.core.services.PrototypeManager
@@ -93,22 +93,22 @@ class ApplicationInitializer(
 
     private fun initializeMapFrameworks() {
         try {
-            MapsInitializer.initialize(
-                context,
-                MapsInitializer.Renderer.LATEST
-            ) { renderer: MapsInitializer.Renderer ->
-                when (renderer) {
-                    MapsInitializer.Renderer.LATEST -> Timber.d("The latest version of Google Maps renderer is used.")
-                    MapsInitializer.Renderer.LEGACY -> Timber.d("The legacy version of Google Maps renderer is used.")
-                }
-            }
-            val handler = Handler(context.mainLooper)
-            handler.post {
-                // This has to happen on the main thread but we might call `initialize` from tests
-                MapView(context).onCreate(null)
-            }
+//            MapsInitializer.initialize(
+//                context,
+//                MapsInitializer.Renderer.LATEST
+//            ) { renderer: MapsInitializer.Renderer ->
+//                when (renderer) {
+//                    MapsInitializer.Renderer.LATEST -> Timber.d("The latest version of Google Maps renderer is used.")
+//                    MapsInitializer.Renderer.LEGACY -> Timber.d("The legacy version of Google Maps renderer is used.")
+//                }
+//            }
+//            val handler = Handler(context.mainLooper)
+//            handler.post {
+//                // This has to happen on the main thread but we might call `initialize` from tests
+//                MapView(context).onCreate(null)
+//            }
             OsmDroidInitializer.initialize(userAgentProvider.userAgent)
-            MapboxUtils.initMapbox()
+//            MapboxUtils.initMapbox()
         } catch (ignore: Exception) {
             // ignored
         } catch (ignore: Error) {
