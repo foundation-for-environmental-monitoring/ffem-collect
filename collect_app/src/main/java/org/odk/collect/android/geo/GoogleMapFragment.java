@@ -21,6 +21,10 @@ import androidx.fragment.app.FragmentManager;
 
 import org.odk.collect.maps.MapFragment;
 import org.odk.collect.maps.MapPoint;
+import org.odk.collect.maps.MapsMarkerCache;
+import org.odk.collect.maps.layers.MapFragmentReferenceLayerUtils;
+import org.odk.collect.maps.layers.ReferenceLayerRepository;
+import org.odk.collect.settings.SettingsProvider;
 
 import java.util.List;
 

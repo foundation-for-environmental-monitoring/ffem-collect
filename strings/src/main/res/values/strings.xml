@@ -57,8 +57,8 @@
     <string name="sort_by">Sort by</string>
     <string name="sort_by_name_asc">Name, A-Z</string>
     <string name="sort_by_name_desc">Name, Z-A</string>
-    <string name="sort_by_date_asc">Date, newest first</string>
-    <string name="sort_by_date_desc">Date, oldest first</string>
+    <string name="sort_by_date_desc">Date, newest first</string>
+    <string name="sort_by_date_asc">Date, oldest first</string>
     <string name="sort_by_status_asc">Status, finalized first</string>
     <string name="sort_by_status_desc">Status, unfinalized first</string>
     <string name="filter_the_list">Filter the list</string>
@@ -89,6 +89,7 @@
     # FILL BLANK FORM
     ##############################################
     -->
+    <string name="open_form_map">Open form map</string>
     <string name="instance_scan_count">%1$d forms added.</string>
     <string name="finished_disk_scan">Finished scanning. All forms loaded.</string>
     <string name="xform_parse_error">XForm parse error for %1$s: %2$s is missing or invalid.</string>
@@ -470,9 +471,9 @@
     <string name="terrain">Terrain</string>
     <string name="hybrid">Hybrid</string>
     <string name="satellite">Satellite</string>
-    <string name="light">Light</string>
-    <string name="dark">Dark</string>
-    <string name="outdoors">Outdoors</string>
+    <string name="light" tools:ignore="UnusedResources">Light</string>
+    <string name="dark" tools:ignore="UnusedResources">Dark</string>
+    <string name="outdoors" tools:ignore="UnusedResources">Outdoors</string>
     <string name="topographic">Topographic</string>
     <string name="google_play_services_error_occured">Unable to access Google Maps. Is Google Play Services installed?</string>
 
