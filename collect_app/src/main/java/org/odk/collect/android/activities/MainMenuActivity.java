@@ -35,13 +35,13 @@ import org.odk.collect.android.application.MapboxClassInstanceCreator;
 import org.odk.collect.android.formlists.blankformlist.BlankFormListActivity;
 import org.odk.collect.android.gdrive.GoogleDriveActivity;
 import org.odk.collect.android.injection.DaggerUtils;
-import org.odk.collect.android.network.NetworkStateProvider;
 import org.odk.collect.android.projects.ProjectIconView;
 import org.odk.collect.android.projects.ProjectSettingsDialog;
 import org.odk.collect.android.utilities.ApplicationConstants;
 import org.odk.collect.android.utilities.PlayServicesChecker;
 import org.odk.collect.android.utilities.SnackbarUtils;
 import org.odk.collect.android.utilities.ThemeUtils;
+import org.odk.collect.androidshared.network.NetworkStateProvider;
 import org.odk.collect.androidshared.ui.multiclicksafe.MultiClickGuard;
 import org.odk.collect.settings.SettingsProvider;
 import org.odk.collect.settings.keys.MetaKeys;
@@ -106,6 +106,7 @@ public class MainMenuActivity extends MainMenuActivityBranded {
         initMapbox();
 
         Button enterDataButtonNew = findViewById(R.id.enter_data);
+        enterDataButtonNew.setText(getString(R.string.enter_data_button));
         enterDataButtonNew.setOnClickListener(v -> {
             Intent intent = new Intent(this, BlankFormListActivity.class);
             startActivity(intent);
