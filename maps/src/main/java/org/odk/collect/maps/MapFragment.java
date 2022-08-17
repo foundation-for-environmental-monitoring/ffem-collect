@@ -17,7 +17,6 @@ package org.odk.collect.maps;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringDef;
-import androidx.fragment.app.FragmentManager;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -57,16 +56,7 @@ public interface MapFragment {
     String CENTER = "center";
     String BOTTOM = "bottom";
 
-    /**
-     * Adds the map Fragment to an activity.  The containerId should be the
-     * resource ID of a View, into which the map view will be placed.  The
-     * readyListener will be invoked on the UI thread with this MapFragment when
-     * the map is ready, or the errorListener will be invoked if there is a
-     * problem initializing the map.
-     */
-    void addTo(
-            FragmentManager fragmentManager, int containerId,
-            @Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener);
+    void init(@Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener);
 
     /** Gets the point currently shown at the center of the map view. */
     @NonNull MapPoint getCenter();
@@ -111,6 +101,8 @@ public interface MapFragment {
      * Returns a positive integer, the featureId for the newly added shape.
      */
     int addMarker(MapPoint point, boolean draggable, @IconAnchor String iconAnchor, int iconDrawableId);
+
+    List<Integer> addMarkers(List<MarkerDescription> markers);
 
     /** Sets the icon for a marker. */
     void setMarkerIcon(int featureId, int drawableId);
@@ -187,6 +179,11 @@ public interface MapFragment {
 
     void setRetainMockAccuracy(boolean retainMockAccuracy);
 
+    /**
+     * @return true if the {@link MapFragment} center has already been set (by {@link MapFragment#zoomToPoint(MapPoint, boolean)} for instance).
+     */
+    boolean hasCenter();
+
     interface ErrorListener {
         void onError();
     }
@@ -201,5 +198,37 @@ public interface MapFragment {
 
     interface FeatureListener {
         void onFeature(int featureId);
+    }
+
+    class MarkerDescription {
+
+        private final MapPoint point;
+        private final boolean draggable;
+        private final String iconAnchor;
+        private final int iconDrawableId;
+
+        public MarkerDescription(MapPoint point, boolean draggable, @IconAnchor String iconAnchor, int iconDrawableId) {
+            this.point = point;
+            this.draggable = draggable;
+            this.iconAnchor = iconAnchor;
+            this.iconDrawableId = iconDrawableId;
+        }
+
+        public MapPoint getPoint() {
+            return point;
+        }
+
+        public boolean isDraggable() {
+            return draggable;
+        }
+
+        @IconAnchor
+        public String getIconAnchor() {
+            return iconAnchor;
+        }
+
+        public int getIconDrawableId() {
+            return iconDrawableId;
+        }
     }
 }

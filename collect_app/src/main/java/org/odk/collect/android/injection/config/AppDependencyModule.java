@@ -417,8 +417,8 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Analytics analytics) {
-        return new FormEntryViewModel.Factory(System::currentTimeMillis);
+    public FormEntryViewModel.Factory providesFormEntryViewModelFactory(Scheduler scheduler) {
+        return new FormEntryViewModel.Factory(System::currentTimeMillis, scheduler);
     }
 
     @Provides
@@ -450,10 +450,9 @@ public class AppDependencyModule {
     }
 
     @Provides
-    public ProjectCreator providesProjectCreator(ProjectsRepository projectsRepository,
-                                                 CurrentProjectProvider currentProjectProvider, ODKAppSettingsImporter settingsImporter,
-                                                 Context context) {
-        return new ProjectCreator(projectsRepository, currentProjectProvider, settingsImporter);
+    public ProjectCreator providesProjectCreator(ProjectsRepository projectsRepository, CurrentProjectProvider currentProjectProvider,
+                                                 ODKAppSettingsImporter settingsImporter, SettingsProvider settingsProvider) {
+        return new ProjectCreator(projectsRepository, currentProjectProvider, settingsImporter, settingsProvider);
     }
 
     @Provides
