@@ -240,10 +240,6 @@ android {
         }
     }
 
-    kotlinOptions {
-        useIR = true
-    }
-
     flavorDimensions "default"
 
     productFlavors {
