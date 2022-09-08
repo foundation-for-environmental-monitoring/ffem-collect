@@ -25,17 +25,16 @@ import android.content.Intent;
 import android.text.Editable;
 import android.text.Selection;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.net.Uri;
 import android.text.Html;
 import android.widget.TextView;
 import android.util.TypedValue;
-import android.view.View;
 
 import org.javarosa.core.model.data.StringData;
 import org.odk.collect.android.R;
@@ -52,14 +51,15 @@ import java.io.Serializable;
 
 import timber.log.Timber;
 
-import static android.content.Intent.ACTION_SENDTO;
 import static android.content.DialogInterface.BUTTON_NEGATIVE;
 import static android.content.DialogInterface.BUTTON_POSITIVE;
-import static io.ffem.collect.android.helper.AppHelper.getUnitText;
 import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createRedoButton;
-import static org.odk.collect.android.formentry.questions.WidgetViewUtils.createSimpleButton;
-import static org.odk.collect.android.injection.DaggerUtils.getComponent;
-import static org.odk.collect.android.utilities.ApplicationConstants.RequestCodes;
+
+import static io.ffem.collect.android.helper.AppHelper.getUnitText;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
  * <p>Launch an external app to supply a string value. If the app
@@ -105,8 +105,8 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
     private final WaitingForDataRegistry waitingForDataRegistry;
 
     private boolean hasExApp = true;
-    private final StringRequester stringRequester;
     public View launchIntentButton;
+    private final StringRequester stringRequester;
     public TextView unitText;
 
     public ExStringWidget(Context context, QuestionDetails questionDetails, WaitingForDataRegistry waitingForDataRegistry, StringRequester stringRequester) {
@@ -135,7 +135,8 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
         if (Appearances.hasAppearance(getFormEntryPrompt(), Appearances.EX)) {
             if (getFormEntryPrompt().getAnswerText() != null) {
                 resultLayout.addView(answerText);
-                unitText.setText(getUnitText(getFormEntryPrompt().getQuestion().getAppearanceAttr(), "",""));
+                unitText.setText(getUnitText(getFormEntryPrompt().getQuestion()
+                        .getAppearanceAttr(), "",""));
                 resultLayout.addView(unitText);
                 answerLayout.addView(resultLayout);
                 resultLayout.addView(launchIntentButton);
@@ -160,7 +161,7 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
         if (question.length() > 25) {
             question = question.substring(0, 25) + "…";
         }
-        return v != null ? v : question ;
+        return v != null ? v : question;
     }
 
     protected Serializable getAnswerForIntent() {
@@ -177,7 +178,8 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
         answerText.setText(stringData == null ? null : stringData.getValue().toString());
         // Brand change
         if (stringData != null && unitText != null) {
-            unitText.setText(getUnitText(getFormEntryPrompt().getQuestion().getAppearanceAttr(), "",""));
+            unitText.setText(getUnitText(getFormEntryPrompt().getQuestion()
+                    .getAppearanceAttr(), "",""));
         }
         widgetValueChanged();
     }
@@ -192,16 +194,16 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
             if (!getFormEntryPrompt().isReadOnly()) {
                 // Brand change ------
 //                softKeyboardController.showSoftKeyboard(answerText);
-            /*
-             * If you do a multi-question screen after a "add another group" dialog, this won't
-             * automatically pop up. It's an Android issue.
-             *
-             * That is, if I have an edit text in an activity, and pop a dialog, and in that
-             * dialog's button's OnClick() I call edittext.requestFocus() and
-             * showSoftInput(edittext, 0), showSoftinput() returns false. However, if the
-             * edittext
-             * is focused before the dialog pops up, everything works fine. great.
-             */
+                /*
+                 * If you do a multi-question screen after a "add another group" dialog, this won't
+                 * automatically pop up. It's an Android issue.
+                 *
+                 * That is, if I have an edit text in an activity, and pop a dialog, and in that
+                 * dialog's button's OnClick() I call edittext.requestFocus() and
+                 * showSoftInput(edittext, 0), showSoftinput() returns false. However, if the
+                 * edittext
+                 * is focused before the dialog pops up, everything works fine. great.
+                 */
             } else {
                 softKeyboardController.hideSoftKeyboard(answerText);
             }
@@ -231,7 +233,7 @@ public class ExStringWidget extends StringWidget implements WidgetDataReceiver, 
                 return null;
             });
         } else {
-            AlertDialog alertDialog = new AlertDialog.Builder(getContext(), R.style.AlertDialogTheme).create();
+            AlertDialog alertDialog = new MaterialAlertDialogBuilder(getContext()).create();
             alertDialog.setTitle(getContext().getString(R.string.delete_and_redo));
 
             String question = getFormEntryPrompt().getLongText();

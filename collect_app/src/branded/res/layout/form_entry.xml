@@ -19,16 +19,17 @@ the License.
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBarLayout"
+        style="@style/Widget.MaterialComponents.AppBarLayout.Surface"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:elevation="4dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             style="@style/Widget.MaterialComponents.Toolbar.Primary"
-            android:background="@color/app_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:elevation="0dp" />
+            android:background="@color/app_bar" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/audio_recording_controller"
@@ -38,36 +39,32 @@ the License.
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <org.odk.collect.android.views.ObviousProgressBar
-        android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/appBarLayout"
-        android:layout_marginTop="-7dp"
-        android:indeterminate="true"
-        android:visibility="gone" />
-
     <FrameLayout
-        android:id="@+id/questionholder"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@+id/buttonholder"
-        android:layout_below="@id/appBarLayout" />
+        android:layout_below="@id/appBarLayout">
 
-    <ImageView
-        android:id="@+id/shadow_up"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_above="@id/buttonholder"
-        android:src="@drawable/shadow_up" />
+        <FrameLayout
+            android:id="@+id/questionholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <org.odk.collect.android.views.TransparentProgressScreen
+            android:id="@+id/loading_screen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+
 
     <LinearLayout
         android:id="@+id/buttonholder"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:background="@color/app_bar"
         android:layout_alignParentBottom="true"
+        android:background="@color/surfaceButtonColor"
+        android:elevation="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -75,7 +72,7 @@ the License.
             android:id="@+id/form_back_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/app_bar"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/form_backward"
             android:drawableStart="@drawable/ic_navigate_back_wrapped"

@@ -37,7 +37,7 @@ public class GoogleMapFragment  implements
     @VisibleForTesting public static boolean testMode;
 
     @Override
-    public void addTo(FragmentManager fragmentManager, int containerId, @Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener) {
+    public void init(@Nullable ReadyListener readyListener, @Nullable ErrorListener errorListener) {
 
     }
 
@@ -75,6 +75,11 @@ public class GoogleMapFragment  implements
     @Override
     public int addMarker(MapPoint point, boolean draggable, String iconAnchor, int iconDrawableId) {
         return 0;
+    }
+
+    @Override
+    public List<Integer> addMarkers(List<MarkerDescription> markers) {
+        return null;
     }
 
     @Override
@@ -163,5 +168,10 @@ public class GoogleMapFragment  implements
     @Override
     public void setRetainMockAccuracy(boolean retainMockAccuracy) {
 
+    }
+
+    @Override
+    public boolean hasCenter() {
+        return false;
     }
 }
