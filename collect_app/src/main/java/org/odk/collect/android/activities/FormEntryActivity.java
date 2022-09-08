@@ -93,8 +93,6 @@ import org.odk.collect.android.audio.AudioControllerView;
 import org.odk.collect.android.audio.M4AAppender;
 import org.odk.collect.android.backgroundwork.InstanceSubmitScheduler;
 import org.odk.collect.android.dao.helpers.InstancesDaoHelper;
-import org.odk.collect.android.events.ReadPhoneStatePermissionRxEvent;
-import org.odk.collect.android.events.RxEventBus;
 import org.odk.collect.android.exception.JavaRosaException;
 import org.odk.collect.android.external.FormsContract;
 import org.odk.collect.android.external.InstancesContract;
@@ -183,6 +181,7 @@ import org.odk.collect.permissions.PermissionListener;
 import org.odk.collect.permissions.PermissionsChecker;
 import org.odk.collect.settings.keys.ProjectKeys;
 import org.odk.collect.settings.keys.ProtectedProjectKeys;
+import org.odk.collect.shared.strings.Md5;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -194,9 +193,6 @@ import java.util.Optional;
 
 import javax.inject.Inject;
 
-import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.disposables.CompositeDisposable;
-import io.reactivex.schedulers.Schedulers;
 import timber.log.Timber;
 
 import android.graphics.Rect;
@@ -248,8 +244,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     // Tracks whether we are autosaving
     public static final String KEY_AUTO_SAVED = "autosaved";
 
-    public static final String KEY_READ_PHONE_STATE_PERMISSION_REQUEST_NEEDED = "readPhoneStatePermissionRequestNeeded";
-
     public static final String TAG_PROGRESS_DIALOG_MEDIA_LOADING = FormEntryActivity.class.getName() + MaterialProgressDialogFragment.class.getName() + "mediaLoading";
 
     private boolean autoSaved;
@@ -283,9 +277,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     private String startingXPath;
     private String waitingXPath;
     private boolean newForm = true;
-    private boolean readPhoneStatePermissionRequestNeeded;
-
-    private final CompositeDisposable compositeDisposable = new CompositeDisposable();
 
     MediaLoadingFragment mediaLoadingFragment;
     private FormEntryMenuDelegate menuDelegate;
@@ -304,9 +295,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
     }
 
     private boolean showNavigationButtons;
-
-    @Inject
-    RxEventBus eventBus;
 
     @Inject
     Analytics analytics;
@@ -375,7 +363,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
      */
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        Timber.w("onCreate");
+        Timber.w("onCreate %s", Md5.getMd5Hash(getIntent().getData().toString()));
         // Workaround for https://issuetracker.google.com/issues/37124582. Some widgets trigger
         // this issue by including WebViews
         if (Build.VERSION.SDK_INT >= 24) {
@@ -394,14 +382,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         setContentView(R.layout.form_entry);
         setupViewModels();
         swipeHandler = new SwipeHandler(this, settingsProvider.getUnprotectedSettings());
-
-        compositeDisposable.add(eventBus
-                .register(ReadPhoneStatePermissionRxEvent.class)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(event -> {
-                    readPhoneStatePermissionRequestNeeded = true;
-                }));
 
         errorMessage = null;
 
@@ -490,7 +470,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         formEntryViewModel.getCurrentIndex().observe(this, index -> {
             if (index != null && Collect.getInstance().getFormController() == null) {
                 // https://github.com/getodk/collect/issues/5241
-                Timber.e("getCurrentIndex() firing with null getFormController(). The one stored in formEntryViewModel is %s", (formEntryViewModel.isFormControllerSet() ? "not null" : "null"));
+                Timber.e(new Error("getCurrentIndex() firing with null getFormController(). The one stored in formEntryViewModel is " + (formEntryViewModel.isFormControllerSet() ? "not null" : "null")));
                 createErrorDialog("getFormController() is null, please email support@getodk.org with a description of what you were doing when this happened.", true);
             } else {
                 formIndexAnimationHandler.handle(index);
@@ -569,7 +549,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
         menuDelegate.formLoaded(formController);
 
-        identityPromptViewModel.formLoaded(formController);
         formSaveViewModel.formLoaded(formController);
         backgroundAudioViewModel.formLoaded(formController);
         formEntryViewModel.formLoaded(formController);
@@ -601,9 +580,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             saveName = savedInstanceState.getString(KEY_SAVE_NAME);
             if (savedInstanceState.containsKey(KEY_AUTO_SAVED)) {
                 autoSaved = savedInstanceState.getBoolean(KEY_AUTO_SAVED);
-            }
-            if (savedInstanceState.containsKey(KEY_READ_PHONE_STATE_PERMISSION_REQUEST_NEEDED)) {
-                readPhoneStatePermissionRequestNeeded = savedInstanceState.getBoolean(KEY_READ_PHONE_STATE_PERMISSION_REQUEST_NEEDED);
             }
             if (savedInstanceState.containsKey(KEY_LOCATION_PERMISSIONS_GRANTED)) {
                 locationPermissionsPreviouslyGranted = savedInstanceState.getBoolean(KEY_LOCATION_PERMISSIONS_GRANTED);
@@ -718,6 +694,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         }
 
         formLoaderTask = new FormLoaderTask(instancePath, null, null);
+        formLoaderTask.setFormLoaderListener(this);
         showIfNotShowing(FormLoadingDialogFragment.class, getSupportFragmentManager());
         formLoaderTask.execute(formPath);
     }
@@ -761,7 +738,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             }
 
         } else {
-            Timber.e("Couldn't access cache directory when looking for save points!");
+            Timber.e(new Error("Couldn't access cache directory when looking for save points!"));
         }
 
         return null;
@@ -792,7 +769,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 }
             }
         } catch (Exception e) {
-            Timber.e("Could not schedule SavePointTask. Perhaps a lot of swiping is taking place?");
+            Timber.e(new Error("Could not schedule SavePointTask. Perhaps a lot of swiping is taking place?"));
         }
     }
 
@@ -804,7 +781,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        Timber.w("onSaveInstanceState");
+        Timber.w("onSaveInstanceState %s", Md5.getMd5Hash(getIntent().getData().toString()));
         super.onSaveInstanceState(outState);
         outState.putString(KEY_FORMPATH, formPath);
         FormController formController = getFormController();
@@ -826,7 +803,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         outState.putString(KEY_ERROR, errorMessage);
         outState.putString(KEY_SAVE_NAME, saveName);
         outState.putBoolean(KEY_AUTO_SAVED, autoSaved);
-        outState.putBoolean(KEY_READ_PHONE_STATE_PERMISSION_REQUEST_NEEDED, readPhoneStatePermissionRequestNeeded);
         outState.putBoolean(KEY_LOCATION_PERMISSIONS_GRANTED, locationPermissionsPreviouslyGranted);
     }
 
@@ -841,7 +817,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                     && formLoaderTask.getStatus() != AsyncTask.Status.FINISHED) {
                 formLoaderTask.setActivityResult(requestCode, resultCode, intent);
             } else {
-                Timber.e("Got an activityResult without any pending form loader");
+                Timber.e(new Error("Got an activityResult without any pending form loader"));
             }
             return;
         }
@@ -849,7 +825,12 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         // If we're coming back from the hierarchy view, the user has either tapped the back
         // button or another question to jump to so we need to rebuild the view.
         if (requestCode == RequestCodes.HIERARCHY_ACTIVITY || requestCode == RequestCodes.CHANGE_SETTINGS) {
-            onScreenRefresh();
+            if (requestCode == RequestCodes.HIERARCHY_ACTIVITY && !formEntryViewModel.isFormControllerSet()) {
+                formControllerAvailable(formController);
+            } else {
+                onScreenRefresh();
+            }
+
             return;
         }
 
@@ -954,7 +935,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 }
             }
         } else {
-            Timber.e("currentView returned null.");
+            Timber.e(new Error("currentView returned null."));
         }
         return null;
     }
@@ -995,7 +976,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
             }
 
             if (!set) {
-                Timber.e("Attempting to return data to a widget or set of widgets not looking for data");
+                Timber.e(new Error("Attempting to return data to a widget or set of widgets not looking for data"));
             }
         }
     }
@@ -1202,7 +1183,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                 return new EmptyView(this);
 
             default:
-                Timber.e("Attempted to create a view that does not exist.");
+                Timber.e(new Error("Attempted to create a view that does not exist."));
                 // this is badness to avoid a crash.
                 try {
                     event = formController.stepToNextScreenEvent();
@@ -1925,7 +1906,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     protected void onStart() {
-        Timber.w("onStart");
+        Timber.w("onStart %s", Md5.getMd5Hash(getIntent().getData().toString()));
         super.onStart();
         FormController formController = getFormController();
 
@@ -1944,7 +1925,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     protected void onPause() {
-        Timber.w("onPause");
+        Timber.w("onPause %s", Md5.getMd5Hash(getIntent().getData().toString()));
         backgroundLocationViewModel.activityHidden();
 
         FormController formController = getFormController();
@@ -1963,7 +1944,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     protected void onResume() {
-        Timber.w("onResume");
+        Timber.w("onResume %s", Md5.getMd5Hash(getIntent().getData().toString()));
         super.onResume();
 
         activityDisplayed();
@@ -1988,7 +1969,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         FormController formController = getFormController();
 
         if (formController != null && !formEntryViewModel.isFormControllerSet()) {
-            Timber.e("FormController set in App but not ViewModel");
+            Timber.e(new Error("FormController set in App but not ViewModel"));
         }
 
         if (formLoaderTask != null) {
@@ -1997,8 +1978,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                     && formLoaderTask.getStatus() == AsyncTask.Status.FINISHED) {
                 FormController fec = formLoaderTask.getFormController();
                 if (fec != null) {
-                    if (!readPhoneStatePermissionRequestNeeded) {
+                    if (!propertyManager.isPhoneStateRequired()) {
                         loadingComplete(formLoaderTask, formLoaderTask.getFormDef(), null);
+                    } else if (permissionsProvider.isReadPhoneStatePermissionGranted()) {
+                        loadForm();
                     }
                 } else {
                     DialogFragmentUtils.dismissDialog(FormLoadingDialogFragment.class, getSupportFragmentManager());
@@ -2070,7 +2053,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
 
     @Override
     protected void onDestroy() {
-        Timber.w("onDestroy");
+        Timber.w("onDestroy %s", Md5.getMd5Hash(getIntent().getData().toString()));
         if (formLoaderTask != null) {
             formLoaderTask.setFormLoaderListener(null);
             // We have to call cancel to terminate the thread, otherwise it
@@ -2085,7 +2068,6 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         }
 
         releaseOdkView();
-        compositeDisposable.dispose();
 
         try {
             unregisterReceiver(locationProvidersReceiver);
@@ -2113,7 +2095,7 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         } else if (outAnimation == animation) {
             animationCompletionSet |= 2;
         } else {
-            Timber.e("Unexpected animation");
+            Timber.e(new Error("Unexpected animation"));
         }
 
         if (animationCompletionSet == 3) {
@@ -2152,11 +2134,10 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
         final FormController formController = task.getFormController();
 
         if (formController != null) {
-            if (readPhoneStatePermissionRequestNeeded) {
+            if (propertyManager.isPhoneStateRequired()) {
                 permissionsProvider.requestReadPhoneStatePermission(this, true, new PermissionListener() {
                     @Override
                     public void granted() {
-                        readPhoneStatePermissionRequestNeeded = false;
                         loadForm();
                     }
 
@@ -2240,97 +2221,74 @@ public class FormEntryActivity extends CollectAbstractActivity implements Animat
                         showFormLoadErrorAndExit(getString(R.string.loading_form_failed));
                     }
 
-                    formControllerAvailable(formController);
+                    identityPromptViewModel.formLoaded(formController);
                     identityPromptViewModel.requiresIdentityToContinue().observe(this, requiresIdentity -> {
                         if (!requiresIdentity) {
                             formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.FORM_START, true, System.currentTimeMillis());
-                            startFormEntry(formController, warningMsg);
+
+                            // Register to receive location provider change updates and write them to the audit
+                            // log. onStart has already run but the formController was null so try again.
+                            if (formController.currentFormAuditsLocation()
+                                    && new PlayServicesChecker().isGooglePlayServicesAvailable(this)) {
+                                registerReceiver(locationProvidersReceiver, new IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION));
+                            }
+
+                            // onResume ran before the form was loaded. Let the viewModel know that the activity
+                            // is about to be displayed and configured. Do this before the refresh actually
+                            // happens because if audit logging is enabled, the refresh logs a question event
+                            // and we want that to show up after initialization events.
+                            activityDisplayed();
+
+                            formControllerAvailable(formController);
+
+                            if (warningMsg != null) {
+                                showLongToast(this, warningMsg);
+                                Timber.w(warningMsg);
+                            }
                         }
                     });
                 } else {
                     Intent reqIntent = getIntent();
-                    // brand change ------------------
-                    boolean showFirst = true;
-                    // end brand change ------------------
 
-                    if (!showFirst) {
-                        // we've just loaded a saved form, so start in the hierarchy view
-                        String formMode = reqIntent.getStringExtra(ApplicationConstants.BundleKeys.FORM_MODE);
-                        if (formMode == null || ApplicationConstants.FormModes.EDIT_SAVED.equalsIgnoreCase(formMode)) {
-                            formControllerAvailable(formController);
-                            identityPromptViewModel.requiresIdentityToContinue().observe(this, requiresIdentity -> {
-                                if (!requiresIdentity) {
-                                    if (!allowMovingBackwards) {
-                                        // we aren't allowed to jump around the form so attempt to
-                                        // go directly to the question we were on last time the
-                                        // form was saved.
-                                        // TODO: revisit the fallback. If for some reason the index
-                                        // wasn't saved, we can now jump around which doesn't seem right.
-                                        FormIndex formIndex = SaveFormIndexTask.loadFormIndexFromFile();
-                                        if (formIndex != null) {
-                                            formController.jumpToIndex(formIndex);
-                                            onScreenRefresh();
-                                            return;
-                                        }
+                    // we've just loaded a saved form, so start in the hierarchy view
+                    String formMode = reqIntent.getStringExtra(ApplicationConstants.BundleKeys.FORM_MODE);
+                    if (formMode == null || ApplicationConstants.FormModes.EDIT_SAVED.equalsIgnoreCase(formMode)) {
+                        identityPromptViewModel.formLoaded(formController);
+                        identityPromptViewModel.requiresIdentityToContinue().observe(this, requiresIdentity -> {
+                            if (!requiresIdentity) {
+                                if (!allowMovingBackwards) {
+                                    // we aren't allowed to jump around the form so attempt to
+                                    // go directly to the question we were on last time the
+                                    // form was saved.
+                                    // TODO: revisit the fallback. If for some reason the index
+                                    // wasn't saved, we can now jump around which doesn't seem right.
+                                    FormIndex formIndex = SaveFormIndexTask.loadFormIndexFromFile();
+                                    if (formIndex != null) {
+                                        formController.jumpToIndex(formIndex);
+                                        formControllerAvailable(formController);
+                                        return;
                                     }
-
-                                    formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.FORM_RESUME, true, System.currentTimeMillis());
-                                    formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.HIERARCHY, true, System.currentTimeMillis());
-                                    startActivityForResult(new Intent(this, FormHierarchyActivity.class), RequestCodes.HIERARCHY_ACTIVITY);
                                 }
-                            });
 
-                            formSaveViewModel.editingForm();
-                        } else {
-                            if (ApplicationConstants.FormModes.VIEW_SENT.equalsIgnoreCase(formMode)) {
-                                startActivity(new Intent(this, ViewOnlyFormHierarchyActivity.class));
+                                formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.FORM_RESUME, true, System.currentTimeMillis());
+                                formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.HIERARCHY, true, System.currentTimeMillis());
+                                startActivityForResult(new Intent(this, FormHierarchyActivity.class), RequestCodes.HIERARCHY_ACTIVITY);
                             }
-                            finish();
-                        }
+                        });
+
+                        formController.getAuditEventLogger().setEditing(true);
                     } else {
-                        // brand change ------------------
-                        String formMode = reqIntent.getStringExtra(ApplicationConstants.BundleKeys.FORM_MODE);
                         if (ApplicationConstants.FormModes.VIEW_SENT.equalsIgnoreCase(formMode)) {
                             startActivity(new Intent(this, ViewOnlyFormHierarchyActivity.class));
-                            finish();
-                        } else {
-                            formControllerAvailable(formController);
-                            identityPromptViewModel.requiresIdentityToContinue().observe(this, requiresIdentity -> {
-                                if (!requiresIdentity) {
-                                    formController.getAuditEventLogger().logEvent(AuditEvent.AuditEventType.FORM_RESUME, true, System.currentTimeMillis());
-                                    startFormEntry(formController, warningMsg);
-                                }
-                            });
                         }
+                        finish();
                     }
                 }
             }
         } else {
-            Timber.e("FormController is null");
+            Timber.e(new Error("FormController is null"));
             showLongToast(this, R.string.loading_form_failed);
             finish();
-        }
-    }
-
-    private void startFormEntry(FormController formController, String warningMsg) {
-        // Register to receive location provider change updates and write them to the audit
-        // log. onStart has already run but the formController was null so try again.
-        if (formController.currentFormAuditsLocation()
-                && new PlayServicesChecker().isGooglePlayServicesAvailable(this)) {
-            registerReceiver(locationProvidersReceiver, new IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION));
-        }
-
-        // onResume ran before the form was loaded. Let the viewModel know that the activity
-        // is about to be displayed and configured. Do this before the refresh actually
-        // happens because if audit logging is enabled, the refresh logs a question event
-        // and we want that to show up after initialization events.
-        activityDisplayed();
-
-        onScreenRefresh();
-
-        if (warningMsg != null) {
-            showLongToast(this, warningMsg);
-            Timber.w(warningMsg);
         }
     }
 

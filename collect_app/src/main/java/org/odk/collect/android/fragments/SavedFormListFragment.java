@@ -212,7 +212,7 @@ public class SavedFormListFragment extends InstanceListFragment implements Delet
             setupAdapter();
         } else {
             // had some failures
-            Timber.e("Failed to delete %d instances", toDeleteCount - deletedInstances);
+            Timber.e(new Error("Failed to delete " + (toDeleteCount - deletedInstances) + " instances"));
             ToastUtils.showLongToast(requireContext(), getString(R.string.file_deleted_error,
                     String.valueOf(toDeleteCount - deletedInstances),
                     String.valueOf(toDeleteCount)));
